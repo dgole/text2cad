@@ -160,9 +160,9 @@
     "volume": 2366.182911154977
   },
   "projects/dust_port_adapter/adapter.py::full#dust_port_adapter_full.stl": {
-    "area": 28101.307529195878,
+    "area": 28269.39079202928,
     "bbox_max": [
-      78.30628967285156,
+      79.37505340576172,
       62.0,
       59.83540725708008
     ],
@@ -171,14 +171,14 @@
       -33.7520866394043,
       0.0
     ],
-    "sha256": "4437565c3d530e6827acbf7b258a8e0c32dd41a3b8649e24d02e3a6f07cbb80d",
+    "sha256": "1ae26bd7186b0243a79f071f7ac88f83d525c266ea5c7ed55c3f3d617b696d39",
     "triangles": 9128,
-    "volume": 43925.17293822962
+    "volume": 44115.95163719605
   },
   "projects/dust_port_adapter/adapter.py::transition_test#dust_port_adapter_transition_test.stl": {
-    "area": 23255.95532352989,
+    "area": 23423.913267059757,
     "bbox_max": [
-      78.30628967285156,
+      79.37505340576172,
       62.0,
       56.30263900756836
     ],
@@ -187,41 +187,41 @@
       -21.059846878051758,
       0.0
     ],
-    "sha256": "ecaf087ffe73d68cf4a9e55428ba1d372a8bd2dc50d3aa4f43ec807e75ec7e2e",
-    "triangles": 5444,
-    "volume": 36635.85269183853
+    "sha256": "4aca93e86a93b816640646582dfed75b897dad63a349e511962612d3f3818af8",
+    "triangles": 5442,
+    "volume": 36827.22484526831
   },
   "projects/dust_port_adapter/faceplate.py::faceplate#dust_port_adapter_faceplate.stl": {
-    "area": 7454.42208383666,
+    "area": 7622.505346670125,
     "bbox_max": [
-      78.30628967285156,
-      -1.9896864891052246,
+      79.37505340576172,
+      -1.7544398307800293,
       8.0
     ],
     "bbox_min": [
-      -1.560844898223877,
+      -1.601115107536316,
       -62.0,
       0.0
     ],
-    "sha256": "24b7e1903b4003841f33aa89047748d5643e60d11e9f715502ac6e7cfe278176",
+    "sha256": "3f69bd51b2e55401e4fac3eb6ea8a68211f1d04c6a42aa8e478adc8808b98e3b",
     "triangles": 2144,
-    "volume": 9294.997553897585
+    "volume": 9485.77625286392
   },
   "projects/dust_port_adapter/profile_test.py::profile#dust_port_adapter_profile.stl": {
-    "area": 2658.5026548480073,
+    "area": 2685.64193967378,
     "bbox_max": [
-      78.30628967285156,
+      79.37505340576172,
       62.0,
       2.0
     ],
     "bbox_min": [
-      -1.560844898223877,
-      1.9896864891052246,
+      -1.601115107536316,
+      1.7544398307800293,
       0.0
     ],
-    "sha256": "22ae2bc102c44a266238dd387fede9cd77fdcb9717c041f71857601d4f863bcb",
+    "sha256": "81f6167a7f5943d49e389c6138f5bf1a6d7a4b25d1464d13b296ce86af6af8f5",
     "triangles": 1112,
-    "volume": 1771.3750726972646
+    "volume": 1789.4801397441743
   },
   "projects/fancy_pen_holder/part.py::base#fancy_pen_holder_base.stl": {
     "area": 65484.817640950474,
