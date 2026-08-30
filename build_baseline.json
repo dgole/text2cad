@@ -160,7 +160,7 @@
     "volume": 2366.182911154977
   },
   "projects/dust_port_adapter/adapter.py::full#dust_port_adapter_full.stl": {
-    "area": 28269.39079202928,
+    "area": 28264.745053758536,
     "bbox_max": [
       79.37505340576172,
       62.0,
@@ -171,12 +171,12 @@
       -33.7520866394043,
       0.0
     ],
-    "sha256": "1ae26bd7186b0243a79f071f7ac88f83d525c266ea5c7ed55c3f3d617b696d39",
-    "triangles": 9128,
-    "volume": 44115.95163719605
+    "sha256": "86aad8721588185fc16df00fc310c13905a25872ce8f0619331ea59d241a41d2",
+    "triangles": 9156,
+    "volume": 44133.331419423965
   },
   "projects/dust_port_adapter/adapter.py::transition_test#dust_port_adapter_transition_test.stl": {
-    "area": 23423.913267059757,
+    "area": 23419.267259641394,
     "bbox_max": [
       79.37505340576172,
       62.0,
@@ -187,12 +187,12 @@
       -21.059846878051758,
       0.0
     ],
-    "sha256": "4aca93e86a93b816640646582dfed75b897dad63a349e511962612d3f3818af8",
-    "triangles": 5442,
-    "volume": 36827.22484526831
+    "sha256": "a162c85a71f331a4e2c3e76b8a7e2382c2578103c0ebd3e2f4b68fee93e8d292",
+    "triangles": 5472,
+    "volume": 36844.572769552164
   },
   "projects/dust_port_adapter/faceplate.py::faceplate#dust_port_adapter_faceplate.stl": {
-    "area": 7622.505346670125,
+    "area": 7622.505346511221,
     "bbox_max": [
       79.37505340576172,
       -1.7544398307800293,
@@ -203,9 +203,9 @@
       -62.0,
       0.0
     ],
-    "sha256": "3f69bd51b2e55401e4fac3eb6ea8a68211f1d04c6a42aa8e478adc8808b98e3b",
+    "sha256": "4e1b672a36ec902ab2e30305c91884f43a6080f6f999c9f0273e7f91ae11c32f",
     "triangles": 2144,
-    "volume": 9485.77625286392
+    "volume": 9485.776252634292
   },
   "projects/dust_port_adapter/profile_test.py::profile#dust_port_adapter_profile.stl": {
     "area": 2685.64193967378,
