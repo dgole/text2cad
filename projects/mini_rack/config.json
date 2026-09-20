@@ -1,0 +1,56 @@
+{
+    "_comment": "Stackable mini rack: one tray per device, trays nest on each other via a lip/rabbet, a flat cap closes the top. All dimensions in mm.",
+
+    "_devices": "Spec-sheet footprints (width x depth x height). Verify with calipers before the final print.",
+    "devices": {
+        "dgx_spark": {"width": 150.0, "depth": 150.0, "height": 50.5},
+        "mac_mini":  {"width": 127.0, "depth": 127.0, "height": 50.0}
+    },
+    "_bays": "Stack order, bottom to top. Heavier boxes belong low.",
+    "bays": ["dgx_spark", "dgx_spark", "mac_mini"],
+
+    "_depth_slack": "Front-to-back play between the rear gussets and the front lip. Tray depth = deepest device + gusset thickness + lip thickness + this.",
+    "depth_slack": 1.0,
+    "wall_thickness": 5.0,
+    "floor_thickness": 4.0,
+    "_side_clearance": "Gap between a device side and the wall (or guide rail) on each side.",
+    "side_clearance": 2.5,
+    "_headroom": "Air gap between a device top and the underside of the tray above.",
+    "headroom": 6.0,
+
+    "_stack_lip": "The outer part of each wall top rises by lip_height; the tray above has a matching notch so trays nest with flush outer faces.",
+    "lip_height": 4.0,
+    "lip_width": 2.5,
+    "lip_clearance_horizontal": 0.3,
+    "lip_clearance_vertical": 0.5,
+
+    "_vents": "Front-to-back slots cut through the floor under the device footprint.",
+    "vent_slot_width": 8.0,
+    "vent_rib_width": 4.0,
+    "vent_margin": 12.0,
+
+    "_floor_ribs": "Wall-to-wall ribs on top of the floor. The device rests on them, so the floor becomes a T-beam and air can reach the vents under a flat-bottomed box.",
+    "floor_rib_count": 3,
+    "floor_rib_height": 4.0,
+    "floor_rib_width": 5.0,
+    "_floor_rib_end_inset": "Distance from the front/rear tray edge to the centre of the outermost ribs. Keeps the front rib behind the finger notch.",
+    "floor_rib_end_inset": 25.0,
+
+    "_guide_rails": "Rails added on the floor when a device is narrower than the tray (Mac mini). Height is measured above the rib tops where the device sits.",
+    "guide_rail_thickness": 3.0,
+    "guide_rail_height": 8.0,
+
+    "_rear_gussets": "Full-height triangles tying each wall to the floor at the rear corners. They also act as the rear stop; reach is how far past the device edge the floor leg extends.",
+    "rear_gusset_thickness": 4.0,
+    "rear_gusset_reach": 20.0,
+
+    "_front_lip": "Low bar across the front edge that the device lifts over on the way in and out. Height is above the rib tops where the device sits; keep it under headroom so the device can lift. 0 = none.",
+    "front_lip_height": 3.0,
+    "front_lip_thickness": 4.0,
+
+    "_front_notch_radius": "Finger notch through the front lip and floor edge, to lift a device over the lip. 0 = none.",
+    "front_notch_radius": 15.0,
+
+    "_cap_top_thickness": "Cap plate thickness above its nesting notch.",
+    "cap_top_thickness": 3.0
+}

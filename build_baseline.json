@@ -367,6 +367,70 @@
     "triangles": 1776,
     "volume": 25161.10834762273
   },
+  "projects/mini_rack/rack.py::cap#mini_rack_cap.stl": {
+    "area": 56850.453912565914,
+    "bbox_max": [
+      82.5,
+      79.5,
+      7.5
+    ],
+    "bbox_min": [
+      -82.5,
+      -79.5,
+      0.0
+    ],
+    "sha256": "2f8697b6fb333c7c0c33b55eea5a222aebce4347a1b54b4af2b2e0d426f7c3d4",
+    "triangles": 5704,
+    "volume": 104790.5119538113
+  },
+  "projects/mini_rack/rack.py::stack#mini_rack_stack.stl": {
+    "area": 350771.73463059816,
+    "bbox_max": [
+      82.5,
+      79.5,
+      200.5
+    ],
+    "bbox_min": [
+      -82.5,
+      -79.5,
+      0.0
+    ],
+    "sha256": "c556e5a13519db4920c9ed6b0c5028ec9a2382c5b7211bba131fd92f00471ff4",
+    "triangles": 21432,
+    "volume": 646103.5145876973
+  },
+  "projects/mini_rack/rack.py::tray_dgx_spark#mini_rack_tray_dgx_spark.stl": {
+    "area": 96234.00827766927,
+    "bbox_max": [
+      82.5,
+      79.5,
+      68.5
+    ],
+    "bbox_min": [
+      -82.5,
+      -79.5,
+      0.0
+    ],
+    "sha256": "f3d76c21ddbb3388d658f2b08cc2ae55a454804820d4e5311d7c6d8b38eae131",
+    "triangles": 5552,
+    "volume": 173399.6819366717
+  },
+  "projects/mini_rack/rack.py::tray_mac_mini#mini_rack_tray_mac_mini.stl": {
+    "area": 105650.85834743836,
+    "bbox_max": [
+      82.5,
+      79.5,
+      68.0
+    ],
+    "bbox_min": [
+      -82.5,
+      -79.5,
+      0.0
+    ],
+    "sha256": "8c06ede4ae7adc79717d3164e53593b5829126f8caab611c729b3f7082455ed4",
+    "triangles": 4600,
+    "volume": 194513.63915771642
+  },
   "projects/rotating_bezel/part.py::bezel#rotating_bezel_bezel.stl": {
     "area": 4045.470623045791,
     "bbox_max": [
