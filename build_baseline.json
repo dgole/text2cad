@@ -1,51 +1,51 @@
 {
   "projects/desk_organizer/part.py::block#desk_organizer_block.stl": {
-    "area": 63649.63356871231,
+    "area": 52818.940729843365,
     "bbox_max": [
       55.0,
       50.0,
-      100.0
+      74.0
     ],
     "bbox_min": [
       -55.0,
       -50.0,
       0.0
     ],
-    "sha256": "4edb75c53a60f5669cd59677b38c1aa7090677760856a6b57be7666485f2cf8d",
+    "sha256": "57c1cb2cfa0adc7fb051b47ec2a250a0a1593dbaec5249f7b6378797b301437f",
     "triangles": 524,
-    "volume": 1099656.132499255
+    "volume": 813745.5380494511
   },
   "projects/desk_organizer/part.py::bottom#desk_organizer_bottom.stl": {
-    "area": 33337.376698167725,
-    "bbox_max": [
-      2.4563729763031006,
-      50.0,
-      110.0
-    ],
-    "bbox_min": [
-      -16.54362678527832,
-      -50.0,
-      0.0
-    ],
-    "sha256": "7e6c1b65063fa2a8a1081a238f2a398370c5f0c49a358b333c3eb3ad115476ac",
-    "triangles": 2556,
-    "volume": 117131.09963928882
-  },
-  "projects/desk_organizer/part.py::full#desk_organizer_full.stl": {
-    "area": 142361.15101382232,
+    "area": 35257.37685420436,
     "bbox_max": [
       55.0,
       50.0,
-      100.0
+      19.0
     ],
     "bbox_min": [
       -55.0,
       -50.0,
       0.0
     ],
-    "sha256": "e0a02a2decff3f79785f74887e7cf8ed85b3b1cbc39606c1f5d41c46085e467c",
-    "triangles": 4668,
-    "volume": 535929.5893589864
+    "sha256": "a5765d9a832fd77ea633a8753665876565caaa0c9d26402c41d4f723d6a4b69f",
+    "triangles": 2556,
+    "volume": 117131.10127777199
+  },
+  "projects/desk_organizer/part.py::full#desk_organizer_full.stl": {
+    "area": 110869.23278354511,
+    "bbox_max": [
+      55.0,
+      50.0,
+      74.0
+    ],
+    "bbox_min": [
+      -55.0,
+      -50.0,
+      0.0
+    ],
+    "sha256": "326e61b91057d1ce5ee0ab64dd663a8daa88c591bedbe1d5aef909c912d7728d",
+    "triangles": 4664,
+    "volume": 412616.11986325245
   },
   "projects/desk_organizer/part.py::peg#desk_organizer_peg.stl": {
     "area": 245.00126376538526,
@@ -64,68 +64,68 @@
     "volume": 282.6261714829965
   },
   "projects/desk_organizer/part.py::pen_insert#desk_organizer_pen_insert.stl": {
-    "area": 1976.6353721518183,
+    "area": 1388.5901590708115,
     "bbox_max": [
       7.199999809265137,
       7.1977620124816895,
-      36.5
+      23.5
     ],
     "bbox_min": [
       -7.199999809265137,
       -7.1977620124816895,
       0.0
     ],
-    "sha256": "aef0ccd4dd982f6442680d52be2a8993fb05d080a5d6db1356c10857d992ee7f",
+    "sha256": "c71a43337e6e16e821b1fb49dcc928ebb9925fcd25e16fbc674867471bb180b3",
     "triangles": 500,
-    "volume": 5941.932652264156
+    "volume": 3825.627872005688
   },
   "projects/desk_organizer/part.py::pen_insert_short#desk_organizer_pen_insert_short.stl": {
-    "area": 1151.1103614804063,
+    "area": 857.0877549399024,
     "bbox_max": [
       7.199999809265137,
       7.1977620124816895,
-      18.25
+      11.75
     ],
     "bbox_min": [
       -7.199999809265137,
       -7.1977620124816895,
       0.0
     ],
-    "sha256": "d5166ec7357391064d53cb02e3f7fed33ecad4ca5a24872aa64dedebf8635c78",
+    "sha256": "35d7c821b0b1bd239cdab0aed3976f586a2406a853d1b55a66efaaf4ca7f9649",
     "triangles": 500,
-    "volume": 2970.966326132078
+    "volume": 1912.813936002844
   },
   "projects/desk_organizer/part.py::pockets#desk_organizer_pockets.stl": {
-    "area": 127921.15101382286,
+    "area": 94199.23278354511,
     "bbox_max": [
       55.0,
       50.0,
-      100.0
+      74.0
     ],
     "bbox_min": [
       -55.0,
       -50.0,
       0.0
     ],
-    "sha256": "ad82dcc9b88b2b8a49f62938a681cf8731518db836acbd84b5008a21001b1c03",
+    "sha256": "be6a2c883a05ad57b1e772c396089dec60471e6cd5da537fce07de99f53dd743",
     "triangles": 4652,
-    "volume": 627129.5893589882
+    "volume": 509516.11986325245
   },
   "projects/desk_organizer/part.py::top#desk_organizer_top.stl": {
-    "area": 120395.93106892536,
+    "area": 86674.01283864732,
     "bbox_max": [
       55.0,
       50.0,
-      81.0
+      55.0
     ],
     "bbox_min": [
       -55.0,
       -50.0,
       0.0
     ],
-    "sha256": "287cb857ea59df5af21e851c9697673b0c7885cc149200193761254a32c32996",
+    "sha256": "fb929330e51fa2559bb9e2ae9558f8d97e44870b85adf91ff1e3b3da4b755926",
     "triangles": 6668,
-    "volume": 417591.36028704606
+    "volume": 299977.89079130953
   },
   "projects/door_hook/part.py::full#door_hook_full.stl": {
     "area": 81198.48510806594,

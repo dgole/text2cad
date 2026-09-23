@@ -4,7 +4,7 @@
     "body": {
         "width": 110,
         "depth": 100,
-        "height": 100,
+        "height": 74,
         "wall": 3.0,
         "_fillet": "Radius on vertical edges of the body.",
         "fillet": 2.0
@@ -15,7 +15,7 @@
         "count": 2,
         "width": 20,
         "depth": 80,
-        "pocket_depth": 73,
+        "pocket_depth": 47,
         "fillet": 3.0
     },
 
@@ -24,7 +24,7 @@
         "count": 2,
         "width": 25,
         "depth": 50,
-        "pocket_depth": 73,
+        "pocket_depth": 47,
         "fillet": 3.0
     },
 
@@ -38,7 +38,7 @@
     "pen_slots": {
         "_comment": "Circular holes cut from the top face, arranged in a 2x2 grid beside the short remote slots.",
         "diameter": 16,
-        "pocket_depth": 73,
+        "pocket_depth": 47,
         "_positions": "Explicit (x, y) centers for each pen hole. Placed in the Y-gap beyond the short remote slots.",
         "positions": [
             [9, 37], [9, -37],
@@ -61,21 +61,13 @@
         "pin_inset_y": 10
     },
 
-    "phone_slots": {
-        "_comment": "Thin slots cut through the front face (+X side). Phones slide in long-wise.",
-        "count": 1,
-        "_width": "Opening width on the side face (Y span).",
+    "weight_cavity": {
+        "_comment": "Enclosed pocket in the bottom half for ballast weights. Open only at the split face and centered in X and Y; fill it, then glue the top half on.",
+        "_length": "Cavity span along X.",
+        "length": 95,
+        "_width": "Cavity span along Y.",
         "width": 60,
-        "_gap_bottom": "Height (Z) of the bottom phone slot.",
-        "gap_bottom": 16,
-        "_gap_top": "Height (Z) of the top phone slot.",
-        "gap_top": 12,
-        "_interior_length": "How far the phone slot extends into the body (X).",
-        "interior_length": 95,
-        "_spacing": "Vertical gap (Z) between stacked phone slots.",
-        "spacing": 4,
-        "offset_y": 0,
-        "_offset_z": "Z position of the bottom of the lowest slot.",
-        "offset_z": 3
+        "_floor": "Solid material (Z) under the cavity. Cavity height = split z - floor.",
+        "floor": 3
     }
 }

@@ -5,17 +5,16 @@ Part: Desk Organizer
 Description:
     A minimalist desktop / nightstand organizer shaped as a rectangular prism.
     All features are subtractive — pockets cut from a solid block:
-      - 3 TV remote slots (rectangular pockets cut from the top, left side)
-      - 3 pen slots (circular holes cut from the top, right side)
-      - 2 phone slots (horizontal slots cut through the side face at the
-        bottom — phone lays flat, long axis along the organizer length)
+      - TV remote slots (rectangular pockets cut from the top, left side)
+      - pen slots (circular holes cut from the top, right side)
+      - a weight cavity (enclosed pocket in the bottom half, open only at
+        the split face — filled with ballast before the halves are glued)
 
     For printability the body is split horizontally into two halves joined
     by printed alignment pins (dowel joint):
-      - bottom half: phone slots + pin holes.  Print with phone openings
-        facing up (rotated 90° so +X faces the sky).
-      - top half: remote & pen pockets + pin holes.  Print upside-down so
-        pocket openings face up (rotated 180°).
+      - bottom half: weight cavity + pin holes.  Prints flat, split face up.
+      - top half: remote & pen pockets + pin holes.  Prints flat, pockets
+        up, split face on the build plate.
       - pegs: simple cylinders printed separately, pressed into holes on
         both halves during assembly.
 
@@ -23,8 +22,8 @@ Usage:
     python part.py block          # Solid body only — check overall size
     python part.py pockets        # Body + top pockets (remotes & pens)
     python part.py full           # Complete part (not printable as-is)
-    python part.py bottom         # Printable bottom half (rotated for printing)
-    python part.py top            # Printable top half (rotated for printing)
+    python part.py bottom         # Printable bottom half (weight cavity)
+    python part.py top            # Printable top half
     python part.py peg            # Single alignment peg
 """
 
@@ -88,15 +87,10 @@ PIN_CLEARANCE = CFG["split"]["pin_clearance"]
 PIN_INSET_X = CFG["split"]["pin_inset_x"]
 PIN_INSET_Y = CFG["split"]["pin_inset_y"]
 
-# Phone slots (horizontal openings on the side face)
-PHONE_COUNT = CFG["phone_slots"]["count"]
-PHONE_WIDTH = CFG["phone_slots"]["width"]
-PHONE_GAP_BOTTOM = CFG["phone_slots"]["gap_bottom"]
-PHONE_GAP_TOP = CFG["phone_slots"]["gap_top"]
-PHONE_INTERIOR_LENGTH = CFG["phone_slots"]["interior_length"]
-PHONE_SPACING = CFG["phone_slots"]["spacing"]
-PHONE_OFFSET_Y = CFG["phone_slots"]["offset_y"]
-PHONE_OFFSET_Z = CFG["phone_slots"]["offset_z"]
+# Weight cavity (enclosed pocket in the bottom half, open at the split face)
+CAVITY_LENGTH = CFG["weight_cavity"]["length"]
+CAVITY_WIDTH = CFG["weight_cavity"]["width"]
+CAVITY_FLOOR = CFG["weight_cavity"]["floor"]
 
 
 # ---------------------------------------------------------------------------
@@ -179,38 +173,32 @@ def _cut_pen_pockets(
     return body
 
 
-def _cut_phone_slots(
+def _cut_weight_cavity(
     body: cq.Workplane,
-    width: float,
-    phone_count: int, phone_width: float,
-    phone_gap_bottom: float, phone_gap_top: float,
-    phone_interior_length: float, phone_spacing: float,
-    phone_offset_y: float, phone_offset_z: float,
+    split_z: float,
+    cavity_length: float,
+    cavity_width: float,
+    cavity_floor: float,
 ) -> cq.Workplane:
-    """Cut horizontal phone slots from the +X side face of *body*."""
-    side_x = width / 2
+    """Cut the ballast cavity: a rectangular pocket centered in X and Y,
+    rising from *cavity_floor* up through the split face at *split_z*.
+
+    Walls are closed on all four sides; the only opening is the split face,
+    which the top half covers once glued on.
+    """
     overshoot = 1.0
-    gaps = [phone_gap_bottom, phone_gap_top]
-
-    slot_z = phone_offset_z
-    for i in range(phone_count):
-        gap = gaps[i] if i < len(gaps) else phone_gap_top
-
-        cutter_right_x = side_x + overshoot
-        cutter_left_x = cutter_right_x - phone_interior_length - overshoot
-        cutter_x_size = cutter_right_x - cutter_left_x
-        cutter_center_x = (cutter_left_x + cutter_right_x) / 2
-
-        slot = (
-            cq.Workplane("XY")
-            .box(cutter_x_size, phone_width, gap,
-                 centered=(True, True, False))
-            .translate((cutter_center_x, phone_offset_y, slot_z))
+    cavity_height = split_z - cavity_floor
+    if cavity_height <= 0:
+        raise ValueError(
+            f"weight cavity floor ({cavity_floor}) must be below split z ({split_z})"
         )
-        body = body.cut(slot)
-        slot_z += gap + phone_spacing
-
-    return body
+    cavity = (
+        cq.Workplane("XY")
+        .box(cavity_length, cavity_width, cavity_height + overshoot,
+             centered=(True, True, False))
+        .translate((0, 0, cavity_floor))
+    )
+    return body.cut(cavity)
 
 
 def _cut_pin_holes(
@@ -310,17 +298,17 @@ def build_full(
     pen_diameter: float = PEN_DIAMETER,
     pen_pocket_depth: float = PEN_POCKET_DEPTH,
     pen_positions: list = PEN_POSITIONS,
-    phone_count: int = PHONE_COUNT,
-    phone_width: float = PHONE_WIDTH,
-    phone_gap_bottom: float = PHONE_GAP_BOTTOM,
-    phone_gap_top: float = PHONE_GAP_TOP,
-    phone_interior_length: float = PHONE_INTERIOR_LENGTH,
-    phone_spacing: float = PHONE_SPACING,
-    phone_offset_y: float = PHONE_OFFSET_Y,
-    phone_offset_z: float = PHONE_OFFSET_Z,
+    split_z: float = SPLIT_Z,
+    cavity_length: float = CAVITY_LENGTH,
+    cavity_width: float = CAVITY_WIDTH,
+    cavity_floor: float = CAVITY_FLOOR,
     **_kw,
 ) -> cq.Workplane:
-    """Stage: complete organizer (reference — not directly printable)."""
+    """Stage: complete organizer (reference — not directly printable).
+
+    Includes the weight cavity as a sealed internal void, exactly as the
+    glued assembly ends up.
+    """
     body = build_pockets(
         width=width, depth=depth, height=height, fillet=fillet,
         remote_long_count=remote_long_count, remote_long_width=remote_long_width,
@@ -333,10 +321,8 @@ def build_full(
         pen_diameter=pen_diameter, pen_pocket_depth=pen_pocket_depth,
         pen_positions=pen_positions,
     )
-    body = _cut_phone_slots(
-        body, width,
-        phone_count, phone_width, phone_gap_bottom, phone_gap_top,
-        phone_interior_length, phone_spacing, phone_offset_y, phone_offset_z,
+    body = _cut_weight_cavity(
+        body, split_z, cavity_length, cavity_width, cavity_floor,
     )
     return body
 
@@ -355,30 +341,24 @@ def build_bottom(
     pin_clearance: float = PIN_CLEARANCE,
     pin_inset_x: float = PIN_INSET_X,
     pin_inset_y: float = PIN_INSET_Y,
-    phone_count: int = PHONE_COUNT,
-    phone_width: float = PHONE_WIDTH,
-    phone_gap_bottom: float = PHONE_GAP_BOTTOM,
-    phone_gap_top: float = PHONE_GAP_TOP,
-    phone_interior_length: float = PHONE_INTERIOR_LENGTH,
-    phone_spacing: float = PHONE_SPACING,
-    phone_offset_y: float = PHONE_OFFSET_Y,
-    phone_offset_z: float = PHONE_OFFSET_Z,
+    cavity_length: float = CAVITY_LENGTH,
+    cavity_width: float = CAVITY_WIDTH,
+    cavity_floor: float = CAVITY_FLOOR,
     **_kw,
 ) -> cq.Workplane:
     """
-    Printable bottom half — phone slots + alignment pin holes on the
+    Printable bottom half — weight cavity + alignment pin holes on the
     split face.
 
-    Rotated 90° around the Y axis so the phone slot openings (+X face)
-    point up.  Print in this orientation — no overhangs.
+    The cavity is open only at the split face, so the part prints flat
+    with that face up — no rotation, no overhangs.  Drop the weights in,
+    then glue the top half on.
     """
     body = filleted_box(width, depth, split_z, fillet)
 
-    # Cut phone slots
-    body = _cut_phone_slots(
-        body, width,
-        phone_count, phone_width, phone_gap_bottom, phone_gap_top,
-        phone_interior_length, phone_spacing, phone_offset_y, phone_offset_z,
+    # Cut the centered weight cavity, open at the split face
+    body = _cut_weight_cavity(
+        body, split_z, cavity_length, cavity_width, cavity_floor,
     )
 
     # Cut alignment pin holes on the split face (top, Z = split_z)
@@ -389,12 +369,8 @@ def build_bottom(
         width, depth, pin_inset_x, pin_inset_y,
     )
 
-    # Rotate so phone openings (+X) face up: -90° around Y axis
-    # (+X becomes +Z, +Z becomes -X)
-    body = body.rotateAboutCenter((0, 1, 0), -90)
-    body = on_build_plate(body)
-
-    return body
+    # Already on the build plate with the split face up — print as-is.
+    return on_build_plate(body)
 
 
 def build_top(
@@ -579,13 +555,10 @@ PARAMS = {
     "pin_diameter": PIN_DIAMETER,
     "pin_height": PIN_HEIGHT,
 
-    # Phone slots
-    "phone_count": (PHONE_COUNT, None, int),
-    "phone_width": (PHONE_WIDTH, "Width of slot opening on the side face (Y)"),
-    "phone_gap_bottom": (PHONE_GAP_BOTTOM, "Height of bottom slot opening (Z)"),
-    "phone_gap_top": (PHONE_GAP_TOP, "Height of top slot opening (Z)"),
-    "phone_interior_length": (PHONE_INTERIOR_LENGTH,
-                              "How far the phone extends into the body (X)"),
+    # Weight cavity
+    "cavity_length": (CAVITY_LENGTH, "Weight cavity span along X"),
+    "cavity_width": (CAVITY_WIDTH, "Weight cavity span along Y"),
+    "cavity_floor": (CAVITY_FLOOR, "Solid floor thickness under the cavity (Z)"),
 }
 
 
