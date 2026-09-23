@@ -10,6 +10,9 @@ produce multiple related parts (e.g. a top half, bottom half, and alignment
 pegs). All parts in a project share a single `config.json` so they stay
 self-consistent when parameters change.
 
+This file is the always-loaded core: layout, conventions, hard rules. The
+procedures live in skills under `.agents/skills/` — see **Skills** at the end.
+
 ## Environment
 
 - **Python virtual environment:** `.venv/` in the repo root.
@@ -29,14 +32,14 @@ text2cad/
 │   ├── geometry.py         Shared geometry helpers
 │   └── export.py           to_stl() — writes Workplane → STL file
 │
+├── viewer/
+│   ├── server.py           STL viewer in the browser (for the human)
+│   └── render.py           STL → PNG renders (for you)
+│
 ├── build.py                Builds every stage of every project; regression check
+├── build_baseline.json     Geometry baseline that build.py --check compares against
 │
 ├── _template/              Skeleton for new projects — copy, don't edit
-│   ├── config.json         Parameter defaults (single source of truth)
-│   ├── part.py             Annotated starter script
-│   ├── AGENTS.md           Documentation template
-│   ├── reference/          For photos
-│   └── output/             For generated STLs
 │
 ├── projects/               All projects live here
 │   └── <project_name>/     One directory per project (self-contained)
@@ -44,25 +47,18 @@ text2cad/
 │       ├── *.py            One or more scripts — each produces part STLs
 │       ├── AGENTS.md       Project description, build stages, references
 │       ├── reference/      Reference photos from the human
-│       └── output/         Generated STL files
+│       ├── output/         Generated STL files (gitignored)
+│       └── renders/        PNG renders (gitignored)
 │
+├── .agents/skills/         Procedures: new-project, design-iteration
 └── requirements.txt
 ```
 
-## Creating a new project
-
-1. Copy the template:
-   ```bash
-   cp -r _template/ projects/<project_name>/
-   ```
-2. Put any reference images the human provides into `projects/<project_name>/reference/`.
-3. Edit/add Python scripts in the project directory. See conventions below.
-4. Fill in `projects/<project_name>/AGENTS.md` with the project description, build stages, and references.
-
 ## Script conventions
 
-Look at `projects/desk_organizer/part.py` as the canonical example (it uses
-staged builds, a `STAGES` registry, and argparse CLI overrides). Key patterns:
+Look at `projects/desk_organizer/part.py` as the canonical example (staged
+builds, a `STAGES` registry, argparse CLI overrides) and
+`projects/mini_rack/rack.py` for a larger multi-part project.
 
 ### Imports and path setup
 Every script starts with:
@@ -89,13 +85,15 @@ PORT_WIDTH = CFG["port_width"]     # mm
 PORT_HEIGHT = CFG["port_height"]   # mm
 ```
 When a parameter changes, edit `config.json` once — all scripts in the
-project pick it up. This is what keeps multiple related parts self-consistent.
-CLI flags still override config values for one-off tweaks.
+project pick it up. CLI flags still override config values for one-off tweaks.
 
 Read config values with `CFG["key"]`, not `CFG.get("key", fallback)`. A
 fallback is a second place the value lives, and the two drift apart — when
 that happened here the code said 2.0 while the config said 5.0. If a key is
-missing, the script should fail loudly.
+missing, the script should fail loudly. The same goes for geometric
+constraints: if a floor must be at least as thick as a notch, or a device
+must be able to lift over a lip, check it and raise with a message that says
+which two numbers disagree.
 
 **`config.json` is self-documenting** — use clear, descriptive key names so
 the file speaks for itself. Do not duplicate parameter names, descriptions,
@@ -111,7 +109,13 @@ directly above it in the JSON:
 }
 ```
 Use `_comment` for section-level context. Only comment what isn't obvious
-from the key name — don't over-annotate.
+from the key name — don't over-annotate. If a script iterates over a config
+dict (a table of devices, say), skip keys starting with `_` — they are
+comments, not entries.
+
+Values that are derived from others (a tray depth that is the deepest
+device plus its stops) belong in code, not in config. A derived value stored
+in config is another thing that drifts.
 
 ### Staged build functions
 Design parts in testable stages — each stage is a function that returns a
@@ -123,6 +127,9 @@ cheap test pieces early:
 2. **Fit features** — add clips, lips, snap-fits. Print and test engagement.
 3. **Mounting** — add screw holes, arms, brackets. Print and test alignment.
 4. **Full part** — the complete geometry.
+
+A stage can also be a small test coupon that exercises one interface (two
+wall stubs with a key and a pocket) — far cheaper to print than the part.
 
 ### Stage registry and CLI
 Scripts do not write their own `main()`. Declare a stage registry and a params
@@ -136,6 +143,7 @@ STAGES = {
 PARAMS = {
     "port_width": (PORT_WIDTH, "Width of the port opening"),
     "slot_count": (SLOT_COUNT, "Number of slots", int),
+    "floor_style": (FLOOR_STYLE, "plate or beams", str),
 }
 
 if __name__ == "__main__":
@@ -149,10 +157,14 @@ python part.py plate --port-width 45
 Entries take one of three forms — `DEFAULT`, `(DEFAULT, "help")`, or
 `(DEFAULT, "help", type)`. Numbers are parsed as `float` unless you say
 otherwise, because config.json often stores a dimension as a bare int and
-`--port-width 45.5` must still work. Counts should pass `int` explicitly.
+`--port-width 45.5` must still work. Counts should pass `int` explicitly;
+enumerated choices pass `str`.
 
 `run()` passes each stage builder only the parameters its signature declares,
-so a builder can take just the arguments it cares about.
+so a builder can take just the arguments it cares about. When several stages
+share one builder, register `functools.partial(build_tray, "dgx_spark")` —
+partial keeps the signature visible. A `def stage(**kw)` wrapper does not,
+and `run()` will pass it every flag.
 
 Output is always written to `output/<project_name>_<stage>.stl`. Don't
 hand-name STL files — two scripts in a project that pick the same name will
@@ -168,27 +180,36 @@ Scripts work from anywhere — run them by path or from inside the project:
 ```bash
 python projects/dust_port_adapter/profile_test.py
 ```
-STL files go into the project's `output/` directory.
+STL files go into the project's `output/` directory; `-o DIR` sends them
+elsewhere (a scratch directory for a variant you don't want in the viewer).
 
-### Building everything (`build.py`)
-`build.py` builds every stage of every project — 29 stages in about 25s.
+## Building and checking (`build.py`)
 
 ```bash
-python build.py                  # rebuild everything
-python build.py desk_organizer   # just one project
-python build.py --check          # verify nothing changed geometrically
-python build.py --snapshot       # record the current geometry as the baseline
+python build.py                  # rebuild everything into each project's output/
+python build.py mini_rack        # just one project (repeatable)
+python build.py mini_rack --check     # verify nothing changed geometrically
+python build.py mini_rack --snapshot  # record the current geometry as the baseline
 ```
 
-**Run `--check` after touching anything in `cad/`.** Those modules are imported
-by every project, so a change can break geometry in a project you weren't
-thinking about. `--check` compares triangle count, volume, surface area, and
-absolute bounding box against `build_baseline.json`, so it catches both a
-changed shape and a part that has drifted off the build plate.
+`--check` compares triangle count, volume, surface area, and absolute
+bounding box against `build_baseline.json`, so it catches both a changed
+shape and a part that has drifted off the build plate.
+
+**Run `--check` across every project after touching anything in `cad/`.**
+Those modules are imported by every project, so a change can break geometry
+in a project you weren't thinking about.
 
 When you change a part *on purpose*, `--check` will report it — confirm the
-reported deltas are the ones you intended, then re-run `--snapshot` to accept
-them. Commit the updated baseline with the change.
+reported deltas are the ones you intended, then `--snapshot` to accept them.
+Commit the updated baseline with the change.
+
+**Scope the baseline to your project.** With a project name, `--snapshot`
+rewrites only that project's entries. The human may have another session
+working on a different project at the same time, with its own uncommitted
+snapshot in the same file. Never snapshot the whole repo unless you changed
+the whole repo, and when committing, stage only your project's baseline
+entries (see **Git**).
 
 ## Shared toolkit (`cad/`)
 
@@ -211,30 +232,36 @@ them. Commit the updated baseline with the change.
 **Only add to `cad/` once something is genuinely duplicated.** This directory
 previously held two modules of plausible-looking helpers that no project ever
 imported, while the same three helpers were copy-pasted across ten scripts.
-Write it inline first; promote it when the second project needs it.
+Write it inline first; promote it when the second project needs it. The same
+rule made `viewer/render.py`: it was pasted inline nine times in one session
+before it became a script.
 
-## Design workflow with the human
+## Designing printed parts that hold real objects
 
-1. **Photo & intent:** The human shows you a photo and describes what they
-   want. Use your vision to identify shapes, features, and spatial
-   relationships. You cannot extract exact dimensions from photos — ask the
-   human to measure.
+Lessons from projects here, each of which cost a print or a round trip:
 
-2. **Dimensions:** Get the human to measure critical interfaces with calipers
-   or a ruler. These go into `config.json`. Use placeholder values and
-   mark them clearly if measurements aren't available yet.
-
-3. **Iterative test prints:** Start with the simplest stage (usually a flat
-   plate outline). The human prints it, checks fit, reports back. You adjust
-   parameters and regenerate. This is cheap and fast — don't try to get the
-   full part right on the first attempt.
-
-4. **Progressive stages:** Once the outline fits, move to the next stage
-   (clips, mounting, full geometry). Each stage is a separate print-and-test
-   cycle.
-
-5. **Parameter tweaks:** When the human says "it's 2mm too wide", update
-   `config.json` and regenerate. The config file is the single source of truth.
+- **Real objects have feet, ports, and plugs.** A box on 3 mm rubber feet
+  sits 3 mm above your floor; a lip that is 3 mm tall retains nothing. Ports
+  near a corner get shaded by anything you put in that corner. Cables need
+  room to bend. Ask what's on the bottom and the back, not just the outline.
+- **Anything the object lifts over needs headroom above it.** To lift a box
+  over an 8 mm lip, the bay above the box must be at least 8 mm clear.
+- **Spec-sheet dimensions are a start, not a fit.** Put them in config
+  marked as such, and ask for calipers before the final print.
+- **Print flat, and design so nothing hangs below the base.** Features that
+  rise from the bed print cleanly; a skirt below the floor or a bar bridging
+  150 mm does not. Ribs, gussets, keys, standoffs and chamfered lead-ins all
+  print fine floor-down with no supports.
+- **Layer lines are the weak direction.** A joint that gets pulled apart
+  across layers (a wall levered off a floor) wants a wide footprint, a
+  gusset, or a thicker plate, not just more perimeters.
+- **Don't carve the joint.** A notch cut into a wall right where it meets
+  the floor leaves a neck. If a nesting feature has to go there, make the
+  floor at least as thick as the notch so the wall grows out of solid plate.
+- **Clearances:** 0.3–0.5 mm per side for a sliding or nesting fit in
+  PLA/PETG; a 45° chamfer on the lead-in makes the fit forgiving of warp.
+- **Look at it, then measure it.** A render shows shape; a fit needs
+  numbers. Both are described in the design-iteration skill.
 
 ## cadquery tips
 
@@ -243,16 +270,60 @@ Write it inline first; promote it when the second project needs it.
 - `edges("|Z")` selects edges parallel to Z — useful for filleting vertical
   edges of an extruded rectangle.
 - Build solids by extruding 2D sketches and combining with `.union()` / `.cut()`.
-- Negative extrude values go in the -Z direction.
+  A feature that could land inside a cut-out (a standoff over a vent slot)
+  needs a foot wide enough to reach solid material, or `union` leaves it
+  floating as a second solid.
+- Negative extrude values go in the -Z direction. The `"XZ"` workplane's
+  normal points -Y, so a positive extrude on it runs toward -Y.
+- `Workplane("XY", origin=(0, 0, z))` starts a sketch at height z; a
+  `pushPoints(...).circle(r).extrude(h)` after it makes a batch of posts.
+- After any boolean, check `len(body.solids().vals()) == 1` and
+  `body.val().isValid()` before believing the STL.
 - When in doubt, test your script by running it and checking that it produces
   a valid STL before telling the human it's ready.
 
-## STL Viewer
+## Looking at parts
 
-Run `python viewer/server.py` and open http://localhost:8321 to visually inspect generated STL files in a 3D viewport.
+### STL viewer (for the human)
+Run `python viewer/server.py` and open http://localhost:8321. It lists every
+`.stl` in each project's `output/` on every request, so new files appear on
+refresh.
+
+### PNG renders (for you)
+You can't see the browser. `viewer/render.py` renders an STL to PNG from
+named viewpoints, shaded with feature edges drawn so ribs, lips and holes
+read. Look at the PNG with your image reading tool.
+
+```bash
+python viewer/render.py mini_rack tray_dgx_spark            # iso view of one stage
+python viewer/render.py mini_rack tray_dgx_spark cap --all  # every view, several stages
+python viewer/render.py mini_rack cap --view under top      # chosen views
+python viewer/render.py mini_rack cap --focus 80,60,40 --zoom 4 --az 150 --el 30   # close-up
+python viewer/render.py path/to/any.stl                     # a bare STL path
+```
+
+PNGs land in `projects/<project>/renders/` (gitignored, regenerable).
+Views: `iso`, `iso-rear`, `front`, `rear`, `side`, `top`, `under`.
 
 ## Git
 
-Commit regularly. STL and 3MF files are gitignored. Reference images are
-tracked. Project scripts, `config.json`, AGENTS.md files, and
-`build_baseline.json` are the important artifacts.
+STL, 3MF and PNG renders are gitignored. Project scripts, `config.json`,
+AGENTS.md files, reference images, and `build_baseline.json` are the
+important artifacts.
+
+Commit when the human asks, not on your own schedule. Keep design-iteration
+commits separate from review/bugfix commits, each with a consistent
+baseline. Stage your project's files by path — never `git add -A` — and if
+`build_baseline.json` also carries another project's uncommitted snapshot,
+stage a version of it with only your project's entries changed.
+
+## Skills
+
+Procedures live in `.agents/skills/<name>/SKILL.md` (`.claude/skills` is a
+symlink to the same directory). Load the one that fits the moment:
+
+- **new-project** — starting a project from the template: what to ask the
+  human, placeholders, the first cheap test stage, registering the baseline.
+- **design-iteration** — changing geometry with the human in the loop:
+  variants in the viewer, renders, numeric fit checks, locking a choice into
+  config and the baseline.

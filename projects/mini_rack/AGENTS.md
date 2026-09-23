@@ -32,8 +32,9 @@ mini. One script, `rack.py`, produces every part:
 - **Guide rails** — added automatically when a device is narrower than the
   bay (the Mac mini), so it sits centred. A rail that would nearly touch
   the wall is merged into it (the Spark, now that the switch sets the width).
-- **Rear stop nubs** — low blocks behind a device shallower than the tray
-  (the switch), at its rear corners, so a cable tug can't push it back.
+- **Rear stop nubs** — blocks behind a device shallower than the tray (the
+  switch, the Mac mini), at its rear corners, so a cable tug can't push it
+  back. Tall enough to catch the body above the device's feet.
 - **Switch tray** — a short bay sized to the TP-Link TL-SG108S-M2, the
   widest device in the rack. Ports face the rear like everything else; the
   DC jack then faces the front and its lead drops through the finger notch
@@ -41,14 +42,14 @@ mini. One script, `rack.py`, produces every part:
 - **Power tray** — a plain utility bay at the bottom for a power strip and
   the wall-wart bricks, so one mains cord leaves the rack. Its height is a
   placeholder until the strip is chosen.
-- **Pi tray** — two bare Raspberry Pi 5 boards side by side on pegged
-  standoffs, long edges front to back: SD slots at the front, Ethernet and
+- **Pi tray** — two bare Raspberry Pi 5 boards side by side on standoffs,
+  long edges front to back: SD slots at the front, Ethernet and
   USB at the rear, power/HDMI edges facing each other across a centre
   channel (use right-angle plugs there). Both Pis carry an M.2 HAT+ with an
   NVMe, so the standoffs are drilled through: an M2.5 x 16 mm screw from
   under the tray passes through the board into the HAT's spacer, making the
   whole stack captive. A pegs mode exists for bare boards without a HAT.
-  No guide rails or front lip on this tray.
+  No guide rails, rear stop nubs or front lip on this tray.
 - **Cap** — a flat vented plate that nests into the lips of the top tray.
 
 Airflow: the DGX Spark breathes front-to-back, which the open front/rear
@@ -69,8 +70,8 @@ Device sizes are from spec sheets, not measured — see `devices` in
 
 | Stage | What it produces | What to check |
 |-------|-----------------|---------------|
-| `tray_dgx_spark` | One Spark bay | Spark lifts over the front lip and sits on the ribs with a little side play; rear gussets catch its back corners |
-| `tray_mac_mini` | One Mac mini bay with guide rails | Mac mini sits between the rails; power button at the rear underside is reachable |
+| `tray_dgx_spark` | One Spark bay | Spark lifts over the front lip and sits on the floor grid with a little side play; rear gussets catch its back corners |
+| `tray_mac_mini` | One Mac mini bay with guide rails | Mac mini sits between the rails against the rear nubs; power button at the rear underside is reachable |
 | `tray_pi_pair` | One bay for two Pi 5 boards with M.2 HAT+ | M2.5 screws from below reach the HAT spacers; SD cards reachable at the front; right-angle power plugs clear the centre channel; HAT stack clears the tray above |
 | `tray_switch` | Short bay for the 8-port 2.5G switch | Switch lifts over the lip and lands between the rails and the rear nubs; RJ45 plugs clear the nubs |
 | `tray_power` | Utility bay for the power strip and bricks | Strip and bricks fit under the tray above; set the height once the strip is chosen |

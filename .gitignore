@@ -4,3 +4,4 @@ __pycache__/
 *.stl
 .DS_Store
 *.3mf
+renders/
