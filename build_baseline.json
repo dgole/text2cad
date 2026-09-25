@@ -559,6 +559,182 @@
     "triangles": 1396,
     "volume": 2574.0441706572915
   },
+  "projects/turing_panel/panel.py::panel#turing_panel_panel.stl": {
+    "area": 761253.1361170767,
+    "bbox_max": [
+      600.0,
+      600.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "ac165ec4cda83c029da98fbe2f8940d88a3e27136d1bbbca993dddf85b646f47",
+    "triangles": 183598,
+    "volume": 1394605.7805438023
+  },
+  "projects/turing_panel/panel.py::swatch#turing_panel_swatch.stl": {
+    "area": 22944.783024328095,
+    "bbox_max": [
+      100.0,
+      100.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "736535c8920e6bbabb1cf5381acf3633f839bfb945f532bf58260773501c65f4",
+    "triangles": 82398,
+    "volume": 42606.37566835657
+  },
+  "projects/turing_panel/panel.py::tile_0_0#turing_panel_tile_0_0.stl": {
+    "area": 84656.76531006821,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "3ee4c2e841ed41f2764056cc1440cc53d651c0e647cf7b6b1b8c9e95359a02b3",
+    "triangles": 324798,
+    "volume": 136994.5417776008
+  },
+  "projects/turing_panel/panel.py::tile_0_1#turing_panel_tile_0_1.stl": {
+    "area": 86197.26629626579,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "2cdcf40e6563c85656a93e410b8d3b328c650a0bb993b1b80447b7c703e8ea02",
+    "triangles": 324798,
+    "volume": 143418.43087984968
+  },
+  "projects/turing_panel/panel.py::tile_0_2#turing_panel_tile_0_2.stl": {
+    "area": 86171.05567920528,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "c20a27d1e0d3fe834e9076438e45ec9da441a0f7ab7a308399a11ad828581649",
+    "triangles": 324798,
+    "volume": 139827.031385887
+  },
+  "projects/turing_panel/panel.py::tile_1_0#turing_panel_tile_1_0.stl": {
+    "area": 86194.89645806522,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "edf9645d69c2f60d609f3d6a9f111520de41498b8cc20c37332734d8e828006e",
+    "triangles": 324798,
+    "volume": 151382.55075631416
+  },
+  "projects/turing_panel/panel.py::tile_1_1#turing_panel_tile_1_1.stl": {
+    "area": 87873.62867391523,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "70adc2495bae362b52e997e7647180cafe5af4262c4e3c8e7356c798f3ecba4b",
+    "triangles": 324798,
+    "volume": 161345.50102168266
+  },
+  "projects/turing_panel/panel.py::tile_1_2#turing_panel_tile_1_2.stl": {
+    "area": 88619.26931804424,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "43b70fc1274421acdc2efeedec50a85217e45f2b37df4e0e868666b5ab3a30d1",
+    "triangles": 324798,
+    "volume": 154419.38736883647
+  },
+  "projects/turing_panel/panel.py::tile_2_0#turing_panel_tile_2_0.stl": {
+    "area": 86259.56056419748,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "40f18c0773dad13cad4ec8bb92e920100e62f6f771c1db3e60ab34987a9e7729",
+    "triangles": 324798,
+    "volume": 166875.75256788518
+  },
+  "projects/turing_panel/panel.py::tile_2_1#turing_panel_tile_2_1.stl": {
+    "area": 87596.41406643753,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "6200d14197a6203f45277ec5d26b717b2c2134b010054878592d2723dc5e8447",
+    "triangles": 324798,
+    "volume": 177579.02000918958
+  },
+  "projects/turing_panel/panel.py::tile_2_2#turing_panel_tile_2_2.stl": {
+    "area": 88826.10082821752,
+    "bbox_max": [
+      200.0,
+      200.0,
+      5.5
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "47ac115080972cd6b606e5fbba531da1693197a0ef66258d11d3e01cb2211458",
+    "triangles": 324798,
+    "volume": 162754.08881356506
+  },
   "projects/utility_card_sidecar/part.py::body#utility_card_sidecar_body.stl": {
     "area": 70502.6801838581,
     "bbox_max": [

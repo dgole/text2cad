@@ -1,0 +1,47 @@
+{
+    "_comment": "Wall panel of square tiles whose relief is a Gray-Scott reaction-diffusion field. One simulation covers the whole panel, with the feed rate varying top to bottom and the kill rate left to right, so the panel is a physical map of the model's parameter space and tiles meet seamlessly. All dimensions in mm.",
+
+    "_tile_size": "PLACEHOLDER until the printer bed is confirmed. Square tiles.",
+    "tile_size": 200.0,
+    "tiles_across": 3,
+    "tiles_down": 3,
+
+    "base_thickness": 3.0,
+    "_relief_depth": "Height of the pattern above the base at full concentration.",
+    "relief_depth": 2.5,
+
+    "_sim_cell_mm": "Simulation grid spacing. Pattern features are ~10-15 cells, so this sets their physical size.",
+    "sim_cell_mm": 1.0,
+    "_mesh_upsample": "Mesh vertices per simulation cell along each axis; the field is interpolated between cells.",
+    "mesh_upsample": 2,
+    "_panel_preview_cell_mm": "Grid spacing of the whole-panel viewing mesh (not printable, just for the viewer).",
+    "panel_preview_cell_mm": 2.0,
+
+    "_simulation": "Gray-Scott: du/dt = Du lap(u) - u v^2 + F (1 - u); dv/dt = Dv lap(v) + u v^2 - (F + k) v. Diffusion rates are per cell; keep the classic 0.16 / 0.08 and dt 1.",
+    "sim_steps": 10000,
+    "diffusion_u": 0.16,
+    "diffusion_v": 0.08,
+    "dt": 1.0,
+    "_band": "Patterns only exist in a curved band of the F/k map: flat and empty at low F, a uniform plateau at high F. A coarse calibration run over map_* finds that band, and the panel is laid out along it: kill rate k runs left to right over kill_range, and each column's feed rate runs top to bottom across the band at that k, from the empty side to the plateau side. band_inset trims [empty side, plateau side] fractions off the band so the tiles don't run into the flat regions; the plateau creeps further than the calibration sees, so it gets more.",
+    "kill_range": [0.052, 0.066],
+    "map_feed_range": [0.002, 0.110],
+    "map_kill_range": [0.040, 0.070],
+    "calibration_cells": 300,
+    "calibration_steps": 8000,
+    "_pattern_std": "A cell is patterned when the local std of v over pattern_window cells exceeds this; the plateau begins where v is high and the std is below it.",
+    "pattern_std": 0.04,
+    "pattern_window": 9,
+    "band_inset": [0.08, 0.22],
+    "seed": 7,
+    "_seed_spacing_mm": "One random initial patch of v per this many mm in each direction, so every region of the map gets started.",
+    "seed_spacing_mm": 25.0,
+    "seed_patch_mm": 6.0,
+
+    "_v_reference": "Concentration of v mapped to full relief height. Peaks in this model reach ~0.35-0.45.",
+    "v_reference": 0.35,
+
+    "_swatch": "First test print: a small tile at a single feed/kill point, to check feature size and relief depth under a lamp.",
+    "swatch_size": 100.0,
+    "swatch_feed": 0.037,
+    "swatch_kill": 0.060
+}
