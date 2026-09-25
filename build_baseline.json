@@ -1,4 +1,36 @@
 {
+  "projects/cable_hanger/hanger.py::bar#cable_hanger_bar.stl": {
+    "area": 52469.8156396107,
+    "bbox_max": [
+      250.0,
+      30.0,
+      48.0
+    ],
+    "bbox_min": [
+      -2.220446049250313e-16,
+      -2.220446049250313e-16,
+      -9.936496070395151e-15
+    ],
+    "sha256": "0ebed59eee4c9de83346103724458e0f3f8b724c7c0811eb9fee3112b5657337",
+    "triangles": 27850,
+    "volume": 68899.32278692919
+  },
+  "projects/cable_hanger/hanger.py::coupon#cable_hanger_coupon.stl": {
+    "area": 11596.629990825395,
+    "bbox_max": [
+      50.5,
+      30.0,
+      48.0
+    ],
+    "bbox_min": [
+      -2.220446049250313e-16,
+      -2.220446049250313e-16,
+      -1.5543122344752192e-15
+    ],
+    "sha256": "f6c4baea56c6fcf74de60b4529429cabb66c02f9b4cfcd4a65f8033de6883aea",
+    "triangles": 10754,
+    "volume": 14588.724383219449
+  },
   "projects/desk_organizer/part.py::block#desk_organizer_block.stl": {
     "area": 52818.940729843365,
     "bbox_max": [

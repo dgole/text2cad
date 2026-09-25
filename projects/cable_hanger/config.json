@@ -1,0 +1,47 @@
+{
+    "_comment": "Wall-mounted cable hanger: an L bracket whose shelf has keyhole slots. A cable is pushed in from the front edge and hangs from its plug resting on top of the shelf. All dimensions in mm. Coordinates are the PRINT orientation: keyhole face down on the bed, plate and gussets rising from it; flip over to mount (plate below the shelf).",
+
+    "bar_length": 250.0,
+
+    "_shelf_depth": "Total reach of the shelf out from the wall face, including the plate thickness.",
+    "shelf_depth": 30.0,
+    "shelf_thickness": 4.0,
+
+    "_plate_height": "Height of the mounting face against the wall, measured from the keyhole face. Taller = longer lever against peel for the adhesive strips.",
+    "plate_height": 48.0,
+    "plate_thickness": 3.0,
+
+    "_web": "Minimum wall left between neighbouring keyholes.",
+    "web": 4.7,
+
+    "_ribs": "Every web between keyholes carries a triangular rib. Rib height follows a cosine wave along the bar: full height at both ends and at the centre, rib_height_min at the troughs, rib_wave_periods periods end to end. Thickness scales linearly with height between the min and max. Full height is derived: up to the plate's rounded far edge. Depth out along the shelf is the same for every rib.",
+    "rib_wave_periods": 2,
+    "rib_height_min": 12.0,
+    "_rib_thickness": "1.2 = three perimeters of a 0.4 mm nozzle; the end ribs sit flush with the bar ends, all others are centred in their web.",
+    "rib_thickness_max": 2.0,
+    "rib_thickness_min": 1.2,
+    "_rib_setback": "Gap between every rib's tip and the front edge of the shelf. Must be at least edge_fillet so the rib sits on flat shelf.",
+    "rib_setback": 2.0,
+
+    "_edges": "Edge breaks. edge_fillet rounds the outer corners and the shelf's front edge (print-top side); bed_chamfer is a 45 deg chamfer on every edge of the keyhole face, which sits on the bed where a fillet would print as an overhang. slot_mouth_flare widens each slot by this much per side over the same depth, a lead-in for the cable.",
+    "edge_fillet": 1.5,
+    "bed_chamfer": 0.8,
+    "slot_mouth_flare": 1.5,
+
+    "_hole_center_from_front": "Distance from the front edge of the shelf to the keyhole centre. The slot runs from here to the front edge.",
+    "hole_center_from_front": 12.0,
+
+    "_keyhole_sizes": "Hole must be smaller than the plug body so the cable hangs from it; slot must be a little narrower than the jacket so the cable can't walk forward off the shelf. Slot widths were picked from the coupon print (the narrower of the two tried for each size). Hole diameters are still from typical plug sizes, not calipers.",
+    "keyhole_sizes": {
+        "_small": "USB-A / USB-C: jacket ~3.5-5, plug body ~6.5 x 12.",
+        "small": {"hole_diameter": 5.0, "slot_width": 3.0},
+        "_large": "Ethernet / HDMI: jacket ~5.5-8, plug body 13+ wide.",
+        "large": {"hole_diameter": 8.5, "slot_width": 5.0}
+    },
+
+    "_coupon_keyholes": "Keyholes on the test coupon, front to back as [hole_diameter, slot_width]. Two slot widths per size so one print picks the number.",
+    "coupon_keyholes": [[5.0, 3.0], [5.0, 3.5], [8.5, 5.0], [8.5, 6.0]],
+
+    "_bar_pattern": "Keyhole size names repeated along the full bar until it runs out of length, then trimmed so the row ends on the first entry: large/small gives a large hole at both ends.",
+    "bar_pattern": ["large", "small"]
+}
