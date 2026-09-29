@@ -160,36 +160,36 @@
     "volume": 299977.89079130953
   },
   "projects/door_hook/part.py::full#door_hook_full.stl": {
-    "area": 81198.48510806594,
+    "area": 17093.436739969962,
     "bbox_max": [
-      41.0,
-      154.27169799804688,
-      100.0
+      38.0,
+      3.0,
+      35.0
     ],
     "bbox_min": [
-      -100.0,
-      -55.728302001953125,
-      1.0492917095644184e-14
+      -35.20380401611328,
+      -82.72686767578125,
+      -1.0935696792557792e-14
     ],
-    "sha256": "8a8380b566a9cad8ab2d28382afa8746d12bdc90c5d8bfbbde1ee2ef50c94e7c",
-    "triangles": 1580,
-    "volume": 118309.14555775336
+    "sha256": "5d3c9023c5f4eb527ead1288d161d469d809b7a03e76f0381b73645de71830dc",
+    "triangles": 32506,
+    "volume": 22518.68261345688
   },
   "projects/door_hook/part.py::profile#door_hook_profile.stl": {
-    "area": 3942.828943615006,
+    "area": 2211.535934700205,
     "bbox_max": [
-      41.0,
-      105.27169799804688,
+      38.0,
+      3.0,
       2.0
     ],
     "bbox_min": [
-      -100.0,
-      -104.72830200195312,
-      1.4045630774444685e-14
+      -35.20353317260742,
+      -82.7255630493164,
+      0.0
     ],
-    "sha256": "65fe03244d6426defe54fb47631953255bb9bec79c5894db8957cbca5ef2015f",
-    "triangles": 1580,
-    "volume": 2366.182911154977
+    "sha256": "bfe76779a392db6f089f993b0d15f3d2695444e1c4c8ce75b71c004c06453b04",
+    "triangles": 1388,
+    "volume": 1292.8320949666781
   },
   "projects/dust_port_adapter/adapter.py::full#dust_port_adapter_full.stl": {
     "area": 28264.745053758536,
