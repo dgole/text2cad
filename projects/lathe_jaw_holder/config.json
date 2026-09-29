@@ -1,0 +1,29 @@
+{
+    "_comment": "Wall-mounted holder for midi-lathe chuck jaws. All dimensions in mm; values are the reference STL's (designed in inches, converted). The plate screws to a wall; the zigzag walls become horizontal V-ledges that jaws sit in.",
+
+    "_ledge_projection": "How far the V-ledges stick out from the plate (the wall height when printed flat). Reference STL: 22.86 (0.9 in). The main thing to lengthen.",
+    "ledge_projection": 22.86,
+    "_ledge_thickness": "Wall thickness of the zigzag ledge, measured perpendicular to its faces.",
+    "ledge_thickness": 3.81,
+    "_leg_length": "Length of one straight leg of the zigzag, measured along the ledge's upper (cradle) face.",
+    "leg_length": 50.8,
+    "_v_included_angle_deg": "Angle between the two legs of a V cradle. 90 = legs at 45 degrees.",
+    "v_included_angle_deg": 90,
+    "_cradles_per_row": "Number of V valleys in each zigzag row. Each row has cradles_per_row*2 legs.",
+    "cradles_per_row": 2,
+    "rows": 2,
+    "_row_pitch": "Distance between corresponding faces of consecutive rows. Row 1's lower face sits flush with the plate's bottom edge.",
+    "row_pitch": 57.15,
+
+    "plate_thickness": 5.08,
+    "_plate_height": "Plate size across the rows. Plate width is derived from the zigzag (cradles_per_row * 2 legs).",
+    "plate_height": 114.3,
+    "_cutout_margin": "Solid margin left around each triangular lightening cutout: from ledge faces, plate edges and mounting holes.",
+    "cutout_margin": 5.08,
+    "_base_fillet": "Fillet where the ledge walls meet the plate.",
+    "base_fillet": 3.175,
+
+    "mount_hole_diameter": 5.16,
+    "_mount_hole_inset": "Hole centre distance from each plate edge at the four corners.",
+    "mount_hole_inset": 10.16
+}

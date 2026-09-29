@@ -399,6 +399,38 @@
     "triangles": 1776,
     "volume": 25161.10834762273
   },
+  "projects/lathe_jaw_holder/holder.py::cradle#lathe_jaw_holder_cradle.stl": {
+    "area": 12043.56675087175,
+    "bbox_max": [
+      71.84204864501953,
+      46.38917922973633,
+      27.940000534057617
+    ],
+    "bbox_min": [
+      -2.1649348980190553e-15,
+      0.0,
+      0.0
+    ],
+    "sha256": "a3f3a103525f9c77c26a1d8721a6984405cc89634f42145ac957878fa0c27a28",
+    "triangles": 2838,
+    "volume": 21396.704517606144
+  },
+  "projects/lathe_jaw_holder/holder.py::holder#lathe_jaw_holder_holder.stl": {
+    "area": 50886.957593079605,
+    "bbox_max": [
+      143.68409729003906,
+      114.30000305175781,
+      27.940000534057617
+    ],
+    "bbox_min": [
+      -2.1649348980190553e-15,
+      -0.20451243221759796,
+      0.0
+    ],
+    "sha256": "d13850d1c1bcb57552f74338b343c28e89ddbcbd4075a29116b5170469574695",
+    "triangles": 11420,
+    "volume": 100457.91468678294
+  },
   "projects/mini_rack/rack.py::cap#mini_rack_cap.stl": {
     "area": 68578.32145156634,
     "bbox_max": [
