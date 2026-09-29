@@ -411,9 +411,41 @@
       -80.5,
       0.0
     ],
-    "sha256": "3e47478a4f6b5de20bbad388905f733170767977383061af5efce8b1b77ef0e6",
+    "sha256": "389a06a9f1f018e0797b094b3d9e2ff9aab52ef855d520297e5860dce74bda03",
     "triangles": 5752,
     "volume": 147147.10622046498
+  },
+  "projects/mini_rack/rack.py::coupon_lower#mini_rack_coupon_lower.stl": {
+    "area": 1742.4330084459398,
+    "bbox_max": [
+      6.0,
+      20.0,
+      14.0
+    ],
+    "bbox_min": [
+      0.0,
+      -20.0,
+      0.0
+    ],
+    "sha256": "b9ca298ac912f8a71245500d1e0f9508071f7d8e94c3220e6c7e2157b464ebfe",
+    "triangles": 44,
+    "volume": 2929.874998927116
+  },
+  "projects/mini_rack/rack.py::coupon_upper#mini_rack_coupon_upper.stl": {
+    "area": 2865.500258268352,
+    "bbox_max": [
+      6.0,
+      20.0,
+      14.600000381469727
+    ],
+    "bbox_min": [
+      -10.0,
+      -20.0,
+      0.0
+    ],
+    "sha256": "89b08a00cc6611a95ea2780d96a47ff955b5da7d2863acd1da4d074adab81251",
+    "triangles": 44,
+    "volume": 8070.734247143983
   },
   "projects/mini_rack/rack.py::stack#mini_rack_stack.stl": {
     "area": 716610.6944325482,
@@ -427,7 +459,7 @@
       -80.5,
       0.0
     ],
-    "sha256": "79b43f2e4c2e32f32f1616f157e89866b3923548e33e58b98871e2ad14be2704",
+    "sha256": "7d70e4a770079f5deab3b75a19b2d67703cb4d90af9ef6b728441d3c0b2a3ecb",
     "triangles": 59068,
     "volume": 1666944.9104887843
   },
@@ -443,7 +475,7 @@
       -80.5,
       0.0
     ],
-    "sha256": "eda38da707496ad99e103f1dad772fe1218a56b1695451711bf67517204934f2",
+    "sha256": "f07d585970d76b54ab76908cddbba54405850450e96effdafcee74ca85d42d80",
     "triangles": 6796,
     "volume": 269628.453944323
   },
@@ -459,7 +491,7 @@
       -80.5,
       0.0
     ],
-    "sha256": "74834c389e3f1ef6175d9aacd88b9d5ed230815b33cd8a8959e58c4e8a4f8883",
+    "sha256": "83264409f4c3d27ed4c8923f796d76a5f4920215b423d0a63e4f55a243d56774",
     "triangles": 6892,
     "volume": 290220.45396989095
   },
@@ -475,7 +507,7 @@
       -80.5,
       0.0
     ],
-    "sha256": "018c8bd73ebc88193df2f8cf464297d7f6382ab7060391145df7052d045cf37c",
+    "sha256": "2b69f9ecc4d65d250c751a546a8fc309f5026e3990e2026ab6c2318616a21ad7",
     "triangles": 19072,
     "volume": 248982.68111758982
   },
@@ -491,7 +523,7 @@
       -80.5,
       0.0
     ],
-    "sha256": "fda97e02a15c287a3b08cdcb11203571048b61f5a6e77b9a43c09b00dbe6764b",
+    "sha256": "5f806c13f7bc4f39d86a094cb02e4a3e81e3fad7929cfb2fb035b8806da1ee35",
     "triangles": 6796,
     "volume": 235889.45422199753
   },
@@ -507,7 +539,7 @@
       -80.5,
       0.0
     ],
-    "sha256": "1b4b5a47cd3233c22b73f69ddd4ba7908d23ac534b3dc2ebe8b961cf40d49a9e",
+    "sha256": "c5c5b731ad666a36b362f7ebd27ac28163f03218b009c83974ea813070f82edc",
     "triangles": 6844,
     "volume": 205448.257490431
   },

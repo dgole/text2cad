@@ -18,7 +18,12 @@ mini. One script, `rack.py`, produces every part:
 - **Nesting lip** — the outer part of each wall top rises into a lip, and the
   base of every tray has a matching notch, so trays self-align when stacked
   with flush outer faces. Any tray stacks on any other because all share one
-  outer width (sized to the widest device).
+  outer width (sized to the widest device). Two cross-sections exist
+  (`stack_profile`): the rectangular *rabbet*, whose notch ceiling is a flat
+  overhang that PETG needs supports for, and the *wedge*, where the lip top
+  and notch roof slope at `notch_roof_angle` so nothing in the joint
+  overhangs. All joint geometry comes from one `Joint` class in `rack.py`,
+  shared by trays, cap and coupons.
 - **Wall-to-floor joint** — the base notch that receives the lip below eats
   into the wall right at the floor. Two things keep the joint solid: the
   floor plate is at least as thick as that notch is tall, so the walls grow
@@ -76,13 +81,16 @@ Device sizes are from spec sheets, not measured — see `devices` in
 | `tray_switch` | Short bay for the 8-port 2.5G switch | Switch lifts over the lip and lands between the rails and the rear nubs; RJ45 plugs clear the nubs |
 | `tray_power` | Utility bay for the power strip and bricks | Strip and bricks fit under the tray above; set the height once the strip is chosen |
 | `cap` | Top plate | Nests into the lips and keys of the top tray without rocking or sliding |
+| `coupon_lower` | Stub of a wall top: lip and key on a short base | Prints cleanly in your material; pair with `coupon_upper` |
+| `coupon_upper` | Stub of a wall base: notch, pocket and a strip of floor | Notch surface is clean with no supports; seats on `coupon_lower` without rocking, can't slide fore-aft |
 | `stack` | Assembled preview of every bay plus cap | Viewer only — not a print file |
 
 Each stage exports to `output/mini_rack_<stage>.stl`.
 
-Cheap first test: print one `tray_dgx_spark` and one `cap`, stack them, and
-check the lip/notch fit (`lip_clearance_horizontal` / `lip_clearance_vertical`
-are the knobs if it is tight or sloppy).
+Cheap first test: print `coupon_lower` and `coupon_upper` in the material
+you'll use, stack them, and judge the notch surface and the fit. Build them
+with `--stack-profile`, `--notch-roof-angle`, `--lip-width` and the
+clearance flags to compare joint variants before touching config.
 
 ## Parameters
 

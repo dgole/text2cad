@@ -36,6 +36,7 @@ Usage:
 from __future__ import annotations
 
 import functools
+import math
 import sys
 from pathlib import Path
 from typing import List, Tuple
@@ -73,9 +74,14 @@ LIP_WIDTH = CFG["lip_width"]
 LIP_CLEAR_H = CFG["lip_clearance_horizontal"]
 LIP_CLEAR_V = CFG["lip_clearance_vertical"]
 LIP_CHAMFER = CFG["lip_chamfer"]
+STACK_PROFILE = CFG["stack_profile"]
+ROOF_ANGLE = CFG["notch_roof_angle"]
+COUPON_LEN = CFG["coupon_length"]
+COUPON_BASE = CFG["coupon_base_height"]
 KEY_LEN = CFG["stack_key_length"]
 KEY_SETBACK = CFG["stack_key_setback"]
 KEY_CLEAR = CFG["stack_key_clearance"]
+KEY_RISE = CFG["stack_key_rise"]
 
 VENT_SLOT = CFG["vent_slot_width"]
 VENT_RIB = CFG["vent_rib_width"]
@@ -185,42 +191,124 @@ def _vent_cuts(field_width: float, field_depth: float, thickness: float,
     )
 
 
-def _stack_keys(half_w: float, wall: float, tray_depth: float, ledge_z: float,
-                lip_height: float, key_length: float, key_setback: float,
-                key_clearance: float) -> cq.Workplane:
+class Joint:
     """
-    One key per wall top, near the rear: the lip thickened inward across the
-    rest of the wall, as tall as the lip. Fits the pockets from _stack_pockets.
-    """
-    inner_half = half_w - wall
-    key_w = wall - key_clearance
-    y_c = tray_depth / 2 - key_setback - key_length / 2
-    return (
-        cq.Workplane("XY", origin=(0, 0, ledge_z))
-        .pushPoints([(-(inner_half + key_clearance + key_w / 2), y_c),
-                     (inner_half + key_clearance + key_w / 2, y_c)])
-        .rect(key_w, key_length)
-        .extrude(lip_height)
-    )
+    The stacking joint's cross-section numbers, shared by trays, cap and
+    coupons so they can't disagree.
 
+    Right-hand side only; callers mirror. `ledge_z` is where the tray above
+    rests (the inner part of the wall top); the lip rises above it on the
+    outer part of the wall, and the notch in the base of the tray above wraps
+    that lip with clearance.
+    """
 
-def _stack_pockets(half_w: float, wall: float, tray_depth: float, notch_h: float,
-                   key_length: float, key_setback: float,
-                   key_clearance: float) -> cq.Workplane:
-    """
-    Cutter for the pockets in a base that receive the keys of the tray below.
-    Closed at both ends in Y so the key blocks sliding either way; open to the
-    outer notch, which is already empty below notch_h.
-    """
-    inner_half = half_w - wall
-    pocket_len = key_length + 2 * key_clearance
-    y_c = tray_depth / 2 - key_setback - key_length / 2
-    return (
-        cq.Workplane("XY")
-        .pushPoints([(-(inner_half + wall / 2), y_c), (inner_half + wall / 2, y_c)])
-        .rect(wall, pocket_len)
-        .extrude(notch_h)
-    )
+    def __init__(self, half_w: float, wall: float, lip_height: float, lip_width: float,
+                 clearance_h: float, clearance_v: float, chamfer: float,
+                 profile: str, roof_angle: float):
+        if profile not in ("rabbet", "wedge"):
+            raise ValueError(f"stack_profile must be rabbet or wedge, got {profile!r}")
+        self.half_w = half_w
+        self.wall = wall
+        self.inner_half = half_w - wall
+        self.lip_h = lip_height
+        self.lip_w = lip_width
+        self.c_h = clearance_h
+        self.c_v = clearance_v
+        self.profile = profile
+        self.notch_h = lip_height + clearance_v              # notch height at the outer face
+        self.notch_x = half_w - lip_width - clearance_h      # notch's vertical face
+        self.ch = min(chamfer, lip_width - 0.5, self.notch_h - 0.5)
+        self.t = math.tan(math.radians(roof_angle)) if profile == "wedge" else 0.0
+        if profile == "wedge":
+            face = lip_height - lip_width * self.t
+            if face < 1.5:
+                raise ValueError(
+                    f"wedge lip: lip_height {lip_height} minus lip_width {lip_width} x "
+                    f"tan({roof_angle}) leaves a {face:.1f} mm inner face; need >= 1.5. "
+                    "Lower the angle, narrow the lip, or raise the lip.")
+            roof_in = self.notch_h - (lip_width + clearance_h) * self.t
+            if roof_in < self.ch + 0.5:
+                raise ValueError(
+                    f"wedge notch: roof meets the notch face at {roof_in:.1f} mm, "
+                    f"below the {self.ch} mm lead-in chamfer")
+
+    # -- profile fragments (right half, listed bottom to top) --------------
+
+    def notch_points(self) -> List[Tuple[float, float]]:
+        """From the base's bottom edge up the notch to the outer face at notch_h."""
+        pts = [(self.notch_x - self.ch, 0.0), (self.notch_x, self.ch)]
+        if self.profile == "rabbet":
+            pts += [(self.notch_x, self.notch_h), (self.half_w, self.notch_h)]
+        else:
+            roof_in = self.notch_h - (self.lip_w + self.c_h) * self.t
+            pts += [(self.notch_x, roof_in), (self.half_w, self.notch_h)]
+        return pts
+
+    def lip_points(self, ledge_z: float) -> List[Tuple[float, float]]:
+        """From the outer face at the lip top, over the lip, down to the ledge."""
+        top_z = ledge_z + self.lip_h
+        x_in = self.half_w - self.lip_w
+        if self.profile == "rabbet":
+            return [(self.half_w, top_z), (x_in + self.ch, top_z),
+                    (x_in, top_z - self.ch), (x_in, ledge_z)]
+        return [(self.half_w, top_z), (x_in, top_z - self.lip_w * self.t), (x_in, ledge_z)]
+
+    # -- front-to-back lock ------------------------------------------------
+
+    def _key_span(self, depth: float, key_length: float, key_setback: float) -> Tuple[float, float]:
+        y_rear = depth / 2 - key_setback
+        return y_rear - key_length, y_rear
+
+    def keys(self, ledge_z: float, depth: float, key_length: float, key_setback: float,
+             key_clearance: float, key_rise: float = 0.0, sides: str = "both") -> cq.Workplane:
+        """
+        One key per wall top near the rear: the lip continued inward across
+        the wall. Rabbet: a block as tall as the lip, flush with it. Wedge: a
+        block whose top is the lip's slope raised by key_rise, so it stands
+        proud of the lip and the pocket's end walls have something to catch,
+        while the pocket roof above it stays at the printable angle.
+        """
+        y0, y1 = self._key_span(depth, key_length, key_setback)
+        x0 = self.inner_half + key_clearance
+        if self.profile == "rabbet":
+            top_z = ledge_z + self.lip_h
+            pts = [(x0, ledge_z), (self.half_w, ledge_z), (self.half_w, top_z), (x0, top_z)]
+        else:
+            top_z = ledge_z + self.lip_h + key_rise
+            x0 = max(x0, self.half_w - (self.lip_h + key_rise) / self.t)
+            pts = [(x0, ledge_z), (self.half_w, ledge_z), (self.half_w, top_z)]
+            z0 = top_z - (self.half_w - x0) * self.t
+            if z0 > ledge_z + 0.01:
+                pts.append((x0, z0))
+        return self._extrude_sides(pts, y0, y1, sides)
+
+    def pockets(self, depth: float, key_length: float, key_setback: float,
+                key_clearance: float, key_rise: float = 0.0, sides: str = "both") -> cq.Workplane:
+        """Cutter for the pockets in a base that receive the keys of the tray below."""
+        y0, y1 = self._key_span(depth, key_length, key_setback)
+        y0, y1 = y0 - key_clearance, y1 + key_clearance
+        if self.profile == "rabbet":
+            pts = [(self.inner_half, 0.0), (self.half_w, 0.0),
+                   (self.half_w, self.notch_h), (self.inner_half, self.notch_h)]
+        else:
+            roof_out = self.notch_h + key_rise
+            x0 = max(self.inner_half, self.half_w - roof_out / self.t)
+            pts = [(x0, 0.0), (self.half_w, 0.0), (self.half_w, roof_out)]
+            z0 = roof_out - (self.half_w - x0) * self.t
+            if z0 > 0.01:
+                pts.append((x0, z0))
+        return self._extrude_sides(pts, y0, y1, sides)
+
+    @staticmethod
+    def _extrude_sides(pts: List[Tuple[float, float]], y0: float, y1: float,
+                       sides: str) -> cq.Workplane:
+        """Extrude an XZ polygon over y in [y0, y1], on the right side or both."""
+        right = cq.Workplane("XZ").polyline(pts).close().extrude(y1 - y0).translate((0, y1, 0))
+        if sides == "right":
+            return right
+        left = cq.Workplane("XZ").polyline([(-x, z) for x, z in pts]).close() \
+            .extrude(y1 - y0).translate((0, y1, 0))
+        return right.union(left)
 
 
 # ---------------------------------------------------------------------------
@@ -238,6 +326,8 @@ def build_tray(
     lip_clearance_horizontal: float = LIP_CLEAR_H,
     lip_clearance_vertical: float = LIP_CLEAR_V,
     lip_chamfer: float = LIP_CHAMFER,
+    stack_profile: str = STACK_PROFILE,
+    notch_roof_angle: float = ROOF_ANGLE,
     vent_slot_width: float = VENT_SLOT,
     vent_rib_width: float = VENT_RIB,
     vent_margin: float = VENT_MARGIN,
@@ -261,6 +351,7 @@ def build_tray(
     stack_key_length: float = KEY_LEN,
     stack_key_setback: float = KEY_SETBACK,
     stack_key_clearance: float = KEY_CLEAR,
+    stack_key_rise: float = KEY_RISE,
     wall_skirt_width: float = SKIRT_W,
     wall_skirt_height: float = SKIRT_H,
     with_guide_rails: bool = True,
@@ -273,8 +364,9 @@ def build_tray(
     inner_half = half_w - wall
     bay_h = bay_height(device)
 
-    notch_h = lip_height + lip_clearance_vertical          # notch around the base
-    notch_x = half_w - lip_width - lip_clearance_horizontal
+    joint = Joint(half_w, wall, lip_height, lip_width, lip_clearance_horizontal,
+                  lip_clearance_vertical, lip_chamfer, stack_profile, notch_roof_angle)
+    notch_h = joint.notch_h
     if floor < notch_h:
         raise ValueError(
             f"floor_thickness {floor} is thinner than the base notch {notch_h}: "
@@ -287,26 +379,17 @@ def build_tray(
     ledge_z = device_z + bay_h                              # inner wall top: next tray sits here
     top_z = ledge_z + lip_height                            # outer lip top
 
-    ch = min(lip_chamfer, lip_width - 0.5, notch_h - 0.5)
-    profile = _mirror_x([
-        (notch_x - ch, 0),                  # chamfered notch edge: lead-in
-        (notch_x, ch),
-        (notch_x, notch_h),
-        (half_w, notch_h),
-        (half_w, top_z),
-        (half_w - lip_width + ch, top_z),   # chamfered lip edge: lead-in
-        (half_w - lip_width, top_z - ch),
-        (half_w - lip_width, ledge_z),
-        (inner_half, ledge_z),
-        (inner_half, floor),
-    ])
+    profile = _mirror_x(
+        joint.notch_points() + joint.lip_points(ledge_z)
+        + [(inner_half, ledge_z), (inner_half, floor)]
+    )
     body = _extrude_profile(profile, tray_depth)
 
     # Front-to-back lock: keys on the wall tops, pockets in the base.
-    body = body.union(_stack_keys(half_w, wall, tray_depth, ledge_z, lip_height,
-                                  stack_key_length, stack_key_setback, stack_key_clearance))
-    body = body.cut(_stack_pockets(half_w, wall, tray_depth, notch_h,
-                                   stack_key_length, stack_key_setback, stack_key_clearance))
+    body = body.union(joint.keys(ledge_z, tray_depth, stack_key_length,
+                                 stack_key_setback, stack_key_clearance, stack_key_rise))
+    body = body.cut(joint.pockets(tray_depth, stack_key_length,
+                                  stack_key_setback, stack_key_clearance, stack_key_rise))
 
     # Vents under the device footprint only. 'beams' turns them wall to wall so
     # the plate between slots spans the walls, then adds front-to-back cross
@@ -568,6 +651,8 @@ def cap(
     lip_clearance_horizontal: float = LIP_CLEAR_H,
     lip_clearance_vertical: float = LIP_CLEAR_V,
     lip_chamfer: float = LIP_CHAMFER,
+    stack_profile: str = STACK_PROFILE,
+    notch_roof_angle: float = ROOF_ANGLE,
     vent_slot_width: float = VENT_SLOT,
     vent_rib_width: float = VENT_RIB,
     vent_margin: float = VENT_MARGIN,
@@ -575,25 +660,19 @@ def cap(
     stack_key_length: float = KEY_LEN,
     stack_key_setback: float = KEY_SETBACK,
     stack_key_clearance: float = KEY_CLEAR,
+    stack_key_rise: float = KEY_RISE,
 ) -> cq.Workplane:
     """Flat vented plate that nests into the lips of the topmost tray."""
     width = tray_width(wall, side_clearance)
     half_w = width / 2
-    notch_h = lip_height + lip_clearance_vertical
-    notch_x = half_w - lip_width - lip_clearance_horizontal
-    thickness = notch_h + cap_top_thickness
+    joint = Joint(half_w, wall, lip_height, lip_width, lip_clearance_horizontal,
+                  lip_clearance_vertical, lip_chamfer, stack_profile, notch_roof_angle)
+    thickness = joint.notch_h + (stack_key_rise if stack_profile == "wedge" else 0.0) + cap_top_thickness
 
-    ch = min(lip_chamfer, lip_width - 0.5, notch_h - 0.5)
-    profile = _mirror_x([
-        (notch_x - ch, 0),
-        (notch_x, ch),
-        (notch_x, notch_h),
-        (half_w, notch_h),
-        (half_w, thickness),
-    ])
+    profile = _mirror_x(joint.notch_points() + [(half_w, thickness)])
     body = _extrude_profile(profile, tray_depth)
-    body = body.cut(_stack_pockets(half_w, wall, tray_depth, notch_h,
-                                   stack_key_length, stack_key_setback, stack_key_clearance))
+    body = body.cut(joint.pockets(tray_depth, stack_key_length,
+                                  stack_key_setback, stack_key_clearance, stack_key_rise))
 
     vents = _vent_cuts(
         field_width=width - 2 * wall - 2 * vent_margin,
@@ -605,6 +684,79 @@ def cap(
     if vents is not None:
         body = body.cut(vents)
     return on_build_plate(body)
+
+
+def _coupon_joint(wall, side_clearance, lip_height, lip_width, lip_clearance_horizontal,
+                  lip_clearance_vertical, lip_chamfer, stack_profile, notch_roof_angle) -> Joint:
+    half_w = tray_width(wall, side_clearance) / 2
+    return Joint(half_w, wall, lip_height, lip_width, lip_clearance_horizontal,
+                 lip_clearance_vertical, lip_chamfer, stack_profile, notch_roof_angle)
+
+
+def coupon_lower(
+    wall: float = WALL,
+    side_clearance: float = SIDE_CLEARANCE,
+    lip_height: float = LIP_HEIGHT,
+    lip_width: float = LIP_WIDTH,
+    lip_clearance_horizontal: float = LIP_CLEAR_H,
+    lip_clearance_vertical: float = LIP_CLEAR_V,
+    lip_chamfer: float = LIP_CHAMFER,
+    stack_profile: str = STACK_PROFILE,
+    notch_roof_angle: float = ROOF_ANGLE,
+    stack_key_length: float = KEY_LEN,
+    stack_key_setback: float = KEY_SETBACK,
+    stack_key_clearance: float = KEY_CLEAR,
+    stack_key_rise: float = KEY_RISE,
+    coupon_length: float = COUPON_LEN,
+    coupon_base_height: float = COUPON_BASE,
+) -> cq.Workplane:
+    """
+    Joint test piece, lower half: a stub of the right wall's top with the lip
+    and the key, on a short base. Stack coupon_upper on it.
+    """
+    j = _coupon_joint(wall, side_clearance, lip_height, lip_width, lip_clearance_horizontal,
+                      lip_clearance_vertical, lip_chamfer, stack_profile, notch_roof_angle)
+    ledge_z = coupon_base_height
+    pts = [(j.inner_half, 0.0), (j.half_w, 0.0)] + j.lip_points(ledge_z) + [(j.inner_half, ledge_z)]
+    body = _extrude_profile(pts, coupon_length)
+    body = body.union(j.keys(ledge_z, coupon_length, stack_key_length,
+                             stack_key_setback, stack_key_clearance, stack_key_rise, sides="right"))
+    return on_build_plate(body.translate((-j.inner_half, 0, 0)))
+
+
+def coupon_upper(
+    wall: float = WALL,
+    side_clearance: float = SIDE_CLEARANCE,
+    lip_height: float = LIP_HEIGHT,
+    lip_width: float = LIP_WIDTH,
+    lip_clearance_horizontal: float = LIP_CLEAR_H,
+    lip_clearance_vertical: float = LIP_CLEAR_V,
+    lip_chamfer: float = LIP_CHAMFER,
+    stack_profile: str = STACK_PROFILE,
+    notch_roof_angle: float = ROOF_ANGLE,
+    stack_key_length: float = KEY_LEN,
+    stack_key_setback: float = KEY_SETBACK,
+    stack_key_clearance: float = KEY_CLEAR,
+    stack_key_rise: float = KEY_RISE,
+    coupon_length: float = COUPON_LEN,
+    coupon_base_height: float = COUPON_BASE,
+) -> cq.Workplane:
+    """
+    Joint test piece, upper half: a stub of the right wall's base with the
+    notch and the pocket, plus a strip of floor to rest on the ledge. Prints
+    base-down exactly as a tray does, so it shows what the tray's joint will
+    look like.
+    """
+    j = _coupon_joint(wall, side_clearance, lip_height, lip_width, lip_clearance_horizontal,
+                      lip_clearance_vertical, lip_chamfer, stack_profile, notch_roof_angle)
+    flange = 10.0
+    rise = stack_key_rise if stack_profile == "wedge" else 0.0
+    top = j.notch_h + rise + coupon_base_height
+    pts = [(j.inner_half - flange, 0.0)] + j.notch_points() + [(j.half_w, top), (j.inner_half - flange, top)]
+    body = _extrude_profile(pts, coupon_length)
+    body = body.cut(j.pockets(coupon_length, stack_key_length, stack_key_setback,
+                              stack_key_clearance, stack_key_rise, sides="right"))
+    return on_build_plate(body.translate((-j.inner_half, 0, 0)))
 
 
 def stack(floor: float = FLOOR, floor_rib_height: float = RIB_H,
@@ -636,6 +788,8 @@ STAGES = {
     "tray_switch": tray_switch,
     "tray_power": tray_power,
     "cap": cap,
+    "coupon_lower": coupon_lower,
+    "coupon_upper": coupon_upper,
     "stack": stack,
 }
 
@@ -648,7 +802,11 @@ PARAMS = {
     "lip_width": (LIP_WIDTH, "Width of the nesting lip (outer part of the wall)"),
     "lip_clearance_horizontal": (LIP_CLEAR_H, "Side gap between lip and notch"),
     "lip_clearance_vertical": (LIP_CLEAR_V, "Gap above the lip inside the notch"),
-    "lip_chamfer": (LIP_CHAMFER, "Lead-in chamfer on the lip top edge and notch bottom edge"),
+    "lip_chamfer": (LIP_CHAMFER, "Lead-in chamfer on the notch bottom edge (and rabbet lip top edge)"),
+    "stack_profile": (STACK_PROFILE, "Joint cross-section: rabbet or wedge", str),
+    "notch_roof_angle": (ROOF_ANGLE, "wedge: slope of the lip top and notch roof, degrees from horizontal"),
+    "coupon_length": (COUPON_LEN, "Length of the joint test coupons"),
+    "coupon_base_height": (COUPON_BASE, "Height of the coupons' bases below the joint"),
     "vent_slot_width": (VENT_SLOT, "Width of each floor vent slot"),
     "vent_rib_width": (VENT_RIB, "Rib between vent slots"),
     "vent_margin": (VENT_MARGIN, "Solid border around the vent field"),
@@ -672,6 +830,7 @@ PARAMS = {
     "stack_key_length": (KEY_LEN, "Length of the front-to-back locking keys on the wall tops"),
     "stack_key_setback": (KEY_SETBACK, "Key distance from the rear edge"),
     "stack_key_clearance": (KEY_CLEAR, "Gap around each key inside its pocket"),
+    "stack_key_rise": (KEY_RISE, "wedge: how far the key's top stands above the lip's top"),
     "wall_skirt_width": (SKIRT_W, "Width of the strip along the inside base of each wall"),
     "pi_standoff_diameter": (PI["standoff_diameter"], "Pi standoff diameter"),
     "pi_standoff_height": (PI["standoff_height"], "Pi board underside above the floor top"),
