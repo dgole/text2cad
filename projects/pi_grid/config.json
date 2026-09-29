@@ -1,0 +1,33 @@
+{
+    "_comment": "Desk-standing relief of the decimal digits of pi laid out in a square grid. The digits are the fractional part only (1 4 1 5 9 ...), no leading 3 and no decimal point. Digits 5-9 stand up from a flat plate in equal steps, digits 0-4 are engraved into it in equal steps, so a 0 is as deep as a 9 is tall. The digits are computed at runtime, so grid_size alone re-plans the whole piece. Print flat, glyphs up, no supports. All dimensions in mm.",
+
+    "_grid_size": "Digits per side. The piece shows the first grid_size^2 decimals of pi, read left to right then top to bottom.",
+    "grid_size": 10,
+    "_cell_pitch": "Center-to-center spacing of the digits in both directions.",
+    "cell_pitch": 13.0,
+    "_plate_margin": "Distance from the outermost cell edge to the plate edge.",
+    "plate_margin": 8.0,
+    "plate_thickness": 6.5,
+    "plate_corner_fillet": 4.0,
+
+    "_font": "Any font installed on this machine, by family name. font_kind is regular, bold or italic.",
+    "font": "Futura",
+    "font_kind": "bold",
+    "_glyph_size": "Font em size. Cap height comes out at roughly 0.75 of this, and must fit within cell_pitch minus glyph_clearance.",
+    "glyph_size": 12.0,
+    "_glyph_clearance": "Minimum gap between a glyph's ink and its cell boundary, so neighbours never touch.",
+    "glyph_clearance": 1.5,
+
+    "_raised_from": "Lowest digit that stands up from the plate. Digits from here to 9 are raised in equal steps up to digit_height_max; digits below it are engraved in equal steps down to engrave_depth_max at 0. 1 = only zeros engraved; 5 = 0-4 engraved, 5-9 raised.",
+    "raised_from": 5,
+    "_digit_height_max": "Height of a 9 above the plate top.",
+    "digit_height_max": 5.0,
+    "_engrave_depth_max": "Depth of a 0 below the plate top. Must leave at least engrave_floor_min of plate underneath.",
+    "engrave_depth_max": 5.0,
+    "engrave_floor_min": 1.5,
+    "_height_curve_exponent": "Both ladders are max * (step fraction) ^ exponent. 1.0 is linear; above 1 widens the steps furthest from the plate, below 1 widens them nearest the plate.",
+    "height_curve_exponent": 1.0,
+
+    "_ladder_columns": "The ladder test coupon lays out the digits 0-9 in order in rows of this many, to check every glyph at its own height plus the engraved zero.",
+    "ladder_columns": 5
+}

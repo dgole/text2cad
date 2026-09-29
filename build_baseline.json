@@ -543,6 +543,38 @@
     "triangles": 6844,
     "volume": 205448.257490431
   },
+  "projects/pi_grid/grid.py::ladder#pi_grid_ladder.stl": {
+    "area": 9492.746211543339,
+    "bbox_max": [
+      40.5,
+      21.0,
+      11.5
+    ],
+    "bbox_min": [
+      -40.5,
+      -21.0,
+      0.0
+    ],
+    "sha256": "5d409d3a92e518f55b04129240a069d0c40c66188c317a3d783947dca2723983",
+    "triangles": 14776,
+    "volume": 22071.037816518572
+  },
+  "projects/pi_grid/grid.py::panel#pi_grid_panel.stl": {
+    "area": 58485.69482491385,
+    "bbox_max": [
+      73.0,
+      73.0,
+      11.5
+    ],
+    "bbox_min": [
+      -73.0,
+      -73.0,
+      0.0
+    ],
+    "sha256": "04fc070e2a1a9fc2c58554f25ec2958ad1742bb63afcf82fc23ebd059ed22042",
+    "triangles": 157042,
+    "volume": 140125.0036501526
+  },
   "projects/rotating_bezel/part.py::bezel#rotating_bezel_bezel.stl": {
     "area": 4045.470623045791,
     "bbox_max": [
