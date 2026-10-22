@@ -1,5 +1,5 @@
 {
-    "_comment": "Stackable mini rack: one tray per device, trays nest on each other via a lip/rabbet, a flat cap closes the top. All dimensions in mm.",
+    "_comment": "Stackable mini rack: one tray per device, trays nest on each other via a sloped lip and notch, a flat cap closes the top. All dimensions in mm.",
 
     "_devices": "Spec-sheet footprints (width x depth x height) and the air gap above each. Verify with calipers before the final print. The pi_pair device is derived in rack.py from the pi section below.",
     "devices": {
@@ -60,13 +60,13 @@
 
     "_stack_lip": "The outer part of each wall top rises by lip_height; the tray above has a matching notch so trays nest with flush outer faces. Sized generously so a slightly warped wall still seats.",
     "lip_height": 6.0,
-    "lip_width": 3.5,
+    "lip_width": 2.5,
     "lip_clearance_horizontal": 0.4,
     "lip_clearance_vertical": 0.6,
     "_lip_chamfer": "45-degree lead-in on the notch's bottom edge (and, for the rabbet profile, the lip's inner top edge), so a tray self-centres as it drops on.",
-    "lip_chamfer": 1.5,
+    "lip_chamfer": 0.8,
     "_stack_profile": "'rabbet': rectangular lip and notch; the notch ceiling is a flat overhang that PETG can't print cleanly without support. 'wedge': the lip top slopes up toward the outer face at notch_roof_angle and the notch ceiling follows it, so nothing in the joint overhangs; the keys and pockets take the same slope. The lip's inner vertical face is then lip_height minus lip_width times tan(angle).",
-    "stack_profile": "rabbet",
+    "stack_profile": "wedge",
     "notch_roof_angle": 45.0,
     "_coupons": "Test pieces for the stacking joint: a short stub of wall top (lip + key) and a stub of wall base (notch + pocket) that stack on each other. Print both to check fit and surface before printing a tray.",
     "coupon_length": 40.0,

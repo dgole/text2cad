@@ -18,12 +18,14 @@ mini. One script, `rack.py`, produces every part:
 - **Nesting lip** — the outer part of each wall top rises into a lip, and the
   base of every tray has a matching notch, so trays self-align when stacked
   with flush outer faces. Any tray stacks on any other because all share one
-  outer width (sized to the widest device). Two cross-sections exist
-  (`stack_profile`): the rectangular *rabbet*, whose notch ceiling is a flat
-  overhang that PETG needs supports for, and the *wedge*, where the lip top
-  and notch roof slope at `notch_roof_angle` so nothing in the joint
-  overhangs. All joint geometry comes from one `Joint` class in `rack.py`,
-  shared by trays, cap and coupons.
+  outer width (sized to the widest device). The default cross-section is
+  the *wedge*: the lip top and the notch roof slope at `notch_roof_angle`
+  (45°), so nothing in the joint overhangs and it prints in PETG without
+  supports. Coupons at 45° and 55° both printed cleanly in PETG; 45° won
+  because it keeps more vertical face engaged. The original rectangular
+  *rabbet* stays selectable, but its flat notch ceiling needs supports in
+  PETG and printed badly. All joint geometry comes from one `Joint` class
+  in `rack.py`, shared by trays, cap and coupons.
 - **Wall-to-floor joint** — the base notch that receives the lip below eats
   into the wall right at the floor. Two things keep the joint solid: the
   floor plate is at least as thick as that notch is tall, so the walls grow
