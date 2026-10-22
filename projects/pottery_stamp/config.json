@@ -1,0 +1,54 @@
+{
+    "_comment": "Potter's mark stamp: a hand-held body with the maker's mark on one end face, mirrored so the impression in clay reads correctly. Prints face-up (handle on the bed) with no supports. PLA. All dimensions in mm.",
+
+    "_face_shape": "round or square. A square face gets face_corner_fillet on its vertical corners.",
+    "face_shape": "round",
+    "_face_size": "Diameter of a round face, or side length of a square one. The body has the same outline.",
+    "face_size": 25.0,
+    "face_corner_fillet": 4.0,
+    "_face_edge_chamfer": "Chamfer around the rim of the stamping face so the body edge doesn't mark the clay before the relief does. 0 = none.",
+    "face_edge_chamfer": 1.0,
+
+    "_body_height": "Base (on the bed) to stamping face, not counting the relief.",
+    "body_height": 40.0,
+    "_waist_depth": "How far the grip waist is recessed from the outline, per side. 0 = straight body. On a square face it must be smaller than face_corner_fillet.",
+    "waist_depth": 2.5,
+    "_waist_bottom": "Height above the base where the body starts narrowing into the waist.",
+    "waist_bottom": 8.0,
+    "_waist_top": "Height above the base where the body is back to full size. Both transitions are 45 degrees and lie inside this span, so the flare back out prints without supports.",
+    "waist_top": 31.0,
+    "base_edge_fillet": 1.0,
+
+    "_orientation_groove_radius": "Vertical groove down the side on the design's TOP (+Y) side, so the stamp goes into the clay the right way up. 0 = none.",
+    "orientation_groove_radius": 1.5,
+
+    "_relief_height": "How far the mark stands above the face (raised) or sinks into it (recessed).",
+    "relief_height": 1.8,
+    "_relief_mode": "raised: the mark stands proud and presses INTO the clay. recessed: the mark is sunk into the face and leaves a raised mark on the clay.",
+    "relief_mode": "raised",
+    "_relief_edge_chamfer": "Chamfer on the relief's outer edges (the tips of a raised mark, the mouth of a recessed one) so it releases from the clay. 0 = sharp. Must be well under half the thinnest stroke.",
+    "relief_edge_chamfer": 0.3,
+    "_mirror_design": "Mirror the design left-right on the face so the impression reads correctly. Set false only for a mark meant to read on the stamp itself.",
+    "mirror_design": true,
+
+    "_design_margin": "Smallest gap between the design and the face edge, measured before face_edge_chamfer.",
+    "design_margin": 2.5,
+    "_design_scale": "Fraction of the available face (inside design_margin) the design fills. 1.0 = as large as will fit; a round face fits the design inside the circle, a square face inside the square.",
+    "design_scale": 1.0,
+
+    "_base_preview_depth": "Depth of a copy of the mark engraved into the base, reading the way the impression will, so the mark can be checked without pressing it. 0 = none.",
+    "base_preview_depth": 0.6,
+
+    "_design": "What goes on the face. source is text, svg or dxf. For text: font is an installed family name, or font_path a .ttf/.otf file (takes precedence when set). For svg/dxf: file is relative to this project directory; every closed shape becomes relief, and a shape nested inside another becomes a hole in it (even-odd). The text and file below are EXAMPLES to replace.",
+    "design": {
+        "source": "text",
+        "text": "DG",
+        "font": "Futura",
+        "font_kind": "bold",
+        "font_path": "",
+        "file": "artwork/sample_mark.svg"
+    },
+
+    "_face_coupon_thickness": "Plate thickness of the face test stages.",
+    "face_coupon_thickness": 3.0
+}
