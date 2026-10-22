@@ -191,6 +191,70 @@
     "triangles": 1388,
     "volume": 1292.8320949666781
   },
+  "projects/door_spool_rack/rack.py::anchor#door_spool_rack_anchor.stl": {
+    "area": 13667.953380299467,
+    "bbox_max": [
+      38.0,
+      3.0,
+      35.0
+    ],
+    "bbox_min": [
+      -16.5,
+      -63.5,
+      -1.0935696792557792e-14
+    ],
+    "sha256": "b00aa2ced2b5ef08b6891ccd76b63c04284188411f4883dbf641f633702e5c97",
+    "triangles": 6028,
+    "volume": 20212.674679725376
+  },
+  "projects/door_spool_rack/rack.py::coupon_hook#door_spool_rack_coupon_hook.stl": {
+    "area": 2750.003571337469,
+    "bbox_max": [
+      0.0,
+      3.5,
+      12.0
+    ],
+    "bbox_min": [
+      -20.0,
+      -40.5,
+      0.0
+    ],
+    "sha256": "73434dff818081d4c29f81c2b44ca231d18fd69df33ad3492d7fd15e1370d164",
+    "triangles": 76,
+    "volume": 3820.125
+  },
+  "projects/door_spool_rack/rack.py::coupon_tongue#door_spool_rack_coupon_tongue.stl": {
+    "area": 1983.5137085466686,
+    "bbox_max": [
+      0.0,
+      20.0,
+      12.0
+    ],
+    "bbox_min": [
+      -16.5,
+      -13.5,
+      0.0
+    ],
+    "sha256": "bd7f55bef0ea1c00585f23a83b944896fc56348b8e72d34014cd4d664d9889a9",
+    "triangles": 68,
+    "volume": 2895.399996757507
+  },
+  "projects/door_spool_rack/rack.py::link#door_spool_rack_link.stl": {
+    "area": 32917.18855784176,
+    "bbox_max": [
+      2.220446049250313e-16,
+      3.5,
+      35.0
+    ],
+    "bbox_min": [
+      -88.0,
+      -245.5,
+      -2.0622392682412283e-14
+    ],
+    "sha256": "f824aa8a2aa21294aee8f7eab174951f5d484a1e4f6a9fd332c24a9df0029533",
+    "triangles": 2468,
+    "volume": 92794.28757117639
+  },
   "projects/dust_port_adapter/adapter.py::full#dust_port_adapter_full.stl": {
     "area": 28264.745053758536,
     "bbox_max": [

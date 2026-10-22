@@ -1,0 +1,126 @@
+{
+    "_comment": "All dimensions in mm. Over-the-door filament spool rack: an anchor clips over the door top and a chain of identical links hangs below it, each link carrying one spool on a tilted peg. Every part is a side profile drawn in XY and extruded in Z for the width, so it prints flat with layers running along the profile. PLA.",
+
+    "_door": "Door channel, copied from door_hook where the profile slice was printed and confirmed on 2026-09-28. Change these only if the door changes.",
+    "door_thickness": 34.0,
+
+    "_gap_clearance": "Extra width added to door_thickness so the channel slides on easily.",
+    "gap_clearance": 1.0,
+
+    "_wall": "Thickness of the anchor's front and back walls.",
+    "wall": 3.0,
+
+    "_bridge_thickness": "Thickness of the strip that sits on top of the door. Must be thinner than the gap between the door top and the frame, or the door won't close.",
+    "bridge_thickness": 3.0,
+
+    "_back_drop": "How far the anchor's back wall hangs down the far side of the door.",
+    "back_drop": 50.0,
+
+    "_back_wall_grip": "How far the bottom of the back wall leans in past the door's back face before the door pushes it out. The wall acts as a spring that holds the anchor against the door. 0 = straight wall, no grip.",
+    "back_wall_grip": 0.3,
+
+    "_back_wall_chamfer": "45-degree lead-in on the inside bottom corner of the back wall, so the channel finds the door top.",
+    "back_wall_chamfer": 1.5,
+
+    "_anchor_drop": "Distance from the top of the door down to the top of the anchor's tongue, where the first link's hook rests.",
+    "anchor_drop": 50.0,
+
+    "_width": "Extrusion width of every part (across the door). The peg is this wide too; the spool bore rests on it.",
+    "width": 35.0,
+
+    "_joint": "Tongue-and-hook joint, the door joint repeated. Every part ends at its bottom in a foot that steps forward off the door with an upright tongue on its end, leaving a slot between the tongue and the door. Every link starts at its top with a hook (a small inverted U) that drops over that tongue: bridge on the tongue top, tail down the slot behind it, front wall in front. Weight sits on the tongue top; the tail bearing on the tongue's back face stops the link's top pulling away from the door.",
+
+    "_plate_thickness": "Thickness of a link's plate, the part that lies against the door.",
+    "plate_thickness": 4.0,
+
+    "_joint_clearance": "Per-side horizontal gap between the tongue and the hook around it, and between the tail and the plate above. Rule of thumb until the tolerance coupons are measured.",
+    "joint_clearance": 0.5,
+
+    "_tongue_thickness": "Tongue size out from the door (X).",
+    "tongue_thickness": 5.0,
+
+    "_tongue_height": "Tongue height above the foot. Plain tongue: must exceed hook_tail_length plus clearance. Barbed tongue: must leave a pocket under the head for the toe, its clearance, and the rib height the link must rise to click over the detent.",
+    "tongue_height": 8.5,
+
+    "_foot_thickness": "The strip that carries the tongue forward from the plate. It hangs the whole chain below it in bending; 4.0 sat at the creep limit with the barbed tongue and five spools.",
+    "foot_thickness": 5.0,
+
+    "_hook_wall_thickness": "The hook's front wall, in front of the tongue.",
+    "hook_wall_thickness": 3.0,
+
+    "_hook_bridge_thickness": "The hook's bridge over the tongue top. Carries every link below in bearing.",
+    "hook_bridge_thickness": 3.5,
+
+    "_hook_tail_thickness": "The hook's tail, which drops into the slot behind the tongue.",
+    "hook_tail_thickness": 3.0,
+
+    "_hook_tail_length": "How far the tail drops behind a plain tongue (hook_barb = 0). Also how far a link must be lifted to come off. Ignored when the tongue is barbed: the tail then reaches under the head, so its length is derived.",
+    "hook_tail_length": 5.0,
+
+    "_hook_barb": "0 = plain tongue; the hook lifts straight off. Greater than 0 = the tongue's head overhangs toward the door by this much and the hook's tail ends in a toe that tucks under it, so the link cannot lift off at all; links slide on and off sideways along the door.",
+    "hook_barb": 3.5,
+
+    "_tongue_head_height": "Barbed tongue only. Thickness of the overhanging head. The pocket under it is tongue_height minus this.",
+    "tongue_head_height": 3.5,
+
+    "_hook_toe_thickness": "Barbed tongue only. Thickness of the toe that tucks under the head.",
+    "hook_toe_thickness": 2.5,
+
+    "_hook_arm_thickness": "The horizontal arm that carries the hook forward from the plate, passing under the foot above. It carries the link, its spool and every link below in bending (checked, like the foot). The gap between it and the foot is derived so the link can rise over the detent rib.",
+    "hook_arm_thickness": 5.0,
+
+    "_detent": "Sideways detent. A rib across the underside of the hook's bridge at mid-width, with 45-degree ramps on its ends, drops into a groove across the tongue top when the link is centred. To slide out, the link must rise by the rib height up the ramp, which takes a sideways push about equal to the load on that joint. Rib height 0 = no detent.",
+    "detent_rib_height": 1.5,
+    "_detent_rib_width": "Width of the rib's crest along the door (Z). The ramps flare its base by the rib height each side, and the groove is that base plus clearance each side.",
+    "detent_rib_width": 4.0,
+    "_detent_groove_extra_depth": "The groove is cut this much deeper than the rib is tall, so the bridge still rests on the tongue top and the rib only locates.",
+    "detent_groove_extra_depth": 0.2,
+
+    "_joint_chamfer": "45-degree lead-in on the tongue's top corners and the tail's bottom corners.",
+    "joint_chamfer": 1.0,
+
+    "_link_pitch": "Tongue-top to tongue-top distance between consecutive links; the spool spacing. Must leave room for a spool between the hook arm above and the next link's bridge below, plus the rise the spool makes sliding in along the tilted peg (checked).",
+    "link_pitch": 232.0,
+
+    "_spool": "Measured 2026-09-30 on the human's 1 kg spools. The first link was printed to the 55 mm bore placeholder and the spool jammed on the hook arm.",
+    "spool_diameter": 200.0,
+    "spool_width": 65.0,
+    "spool_bore": 50.0,
+    "spool_mass_kg": 1.25,
+
+    "_spool_gap": "Least vertical gap between a spool's rim and the joint above or below it, at rest and while sliding on.",
+    "spool_gap": 2.5,
+
+    "_spool_count": "How many links the anchor is checked for. The chain load check refuses to build an anchor whose foot would creep under this many spools.",
+    "spool_count": 5,
+
+    "_peg": "Flat blade the full width of the link, standing out from the plate. Its height on the plate is derived: the round bore rests on the blade's two top corners, and the spool hangs centred in the free span between the joints.",
+    "peg_length": 85.0,
+    "peg_height": 16.0,
+
+    "_peg_tilt_deg": "Upward tilt of the peg. The bore rides the blade's corners at the spool's OUTER face, so a tilt raises the spool by spool_width times tan(tilt), plus the rise while sliding in; 8 degrees cost 11 mm of span and the first link print jammed. 0 with a tip stop fits the bed.",
+    "peg_tilt_deg": 0.0,
+
+    "_peg_tip_stop_height": "Nub on the top edge at the peg tip that keeps the spool from walking off a level peg. 45-degree ramp on the tip side so the spool pushes on; square face on the inside so it has to be lifted to come off. 0 = none.",
+    "peg_tip_stop_height": 3.0,
+    "_peg_tip_stop_length": "Length of the nub's flat crest along the peg.",
+    "peg_tip_stop_length": 3.0,
+
+    "_peg_gusset": "45-degree brace under the peg root, along the plate.",
+    "peg_gusset": 10.0,
+
+    "_coupon_width": "Extrusion width of the two joint coupons.",
+    "coupon_width": 12.0,
+
+    "_coupon_stub": "Length of plate left on each coupon to hold it by.",
+    "coupon_stub": 20.0,
+
+    "_corner_fillet": "Rounding on the two outer corners where the anchor's walls meet the bridge.",
+    "corner_fillet": 1.5,
+
+    "_edge_round": "Rounding along every edge of the top face (the face away from the print bed).",
+    "edge_round": 0.6,
+
+    "_bed_chamfer": "45-degree chamfer along every edge of the bottom face, on the print bed. Takes the sharp edge off and absorbs elephant's foot.",
+    "bed_chamfer": 0.5
+}
