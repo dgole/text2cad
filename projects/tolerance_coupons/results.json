@@ -1,0 +1,98 @@
+{
+    "_comment": "Measured fits from printed tolerance coupons. One profile per printer + material + nozzle. A future project reads the profile matching what it will be printed on (see AGENTS.md, 'Using the numbers'). Filled in by hand from the worksheet in AGENTS.md. All values are the PER-SIDE nominal clearance as labelled on the coupon, in mm.",
+
+    "_vocabulary": "Each fit series records the smallest labelled clearance at which the fit first reached a state, walking from tight to loose. wont_go: cannot be started by hand. press: goes in with firm thumb pressure or a tap and stays put. slides: goes in and out by hand with no wobble. loose: rattles or can be tilted in the hole. A state never reached on the coupon is recorded as null; the state a series starts in is implied by the first non-null entry.",
+
+    "profiles": {
+        "PLACEHOLDER": {
+            "_comment": "PLACEHOLDER profile. Copy this block, rename it <printer>_<material>_<nozzle> (e.g. mk4_pla_0.4), fill it in, then delete this one.",
+            "printer": "",
+            "material": "PLA",
+            "nozzle_diameter": 0.4,
+            "layer_height": 0.2,
+            "slicer_notes": "",
+            "date": "",
+
+            "_coupon_geometry": "What was printed, copied from config.json at print time. A record, not a live value: if config.json changes later these stay as printed, because the fits were measured on this geometry.",
+            "coupon_geometry": {
+                "peg_diameter": 6.0,
+                "strip_thickness": 4.0,
+                "press_strip_thickness": 5.0,
+                "horizontal_hole_length": 5.0,
+                "tab_width": 8.0,
+                "tab_thickness": 3.0,
+                "tab_lead_in_chamfer": 0.8,
+                "snap_beam_length": 14.0,
+                "snap_beam_height": 5.0,
+                "snap_catch_depth": 1.0
+            },
+
+            "peg_vertical": {
+                "_measured": "Calipers. Peg at mid-length, hole at the 0.0 step with the inside jaws. The difference from nominal is how fat this printer prints pegs and how tight it prints holes.",
+                "peg_measured_diameter": null,
+                "hole_measured_diameter_at_zero": null,
+                "first_press": null,
+                "first_slides": null,
+                "first_loose": null,
+                "notes": ""
+            },
+
+            "peg_horizontal": {
+                "_measured": "Hole at the 0.0 step, inside jaws: width across the bar (X) and height (Z). Height minus width is the sag of the bridged roof.",
+                "hole_measured_width_at_zero": null,
+                "hole_measured_height_at_zero": null,
+                "first_press": null,
+                "first_slides": null,
+                "first_loose": null,
+                "notes": ""
+            },
+
+            "press_fit": {
+                "_thresholds": "Walking from 0.00 toward -0.30. first_holds: least interference at which the peg stayed put under a firm finger pull. last_goes_in: most interference that could still be pressed home without cracking the strip or shaving the peg.",
+                "first_holds": null,
+                "last_goes_in": null,
+                "notes": ""
+            },
+
+            "tab_slot": {
+                "_measured": "Calipers on the tab, mid-length: width (the 8 mm way) and thickness (the 3 mm way).",
+                "tab_measured_width": null,
+                "tab_measured_thickness": null,
+                "first_press": null,
+                "first_slides": null,
+                "first_loose": null,
+                "notes": ""
+            },
+
+            "tab_slot_chamfered": {
+                "_thresholds": "Same tab, slots with the 45 degree lead-in. Compare with tab_slot to see what the chamfer buys.",
+                "first_press": null,
+                "first_slides": null,
+                "first_loose": null,
+                "notes": ""
+            },
+
+            "walls": {
+                "_thresholds": "min_wall_solid: thinnest wall that printed as one continuous wall with no gaps or missing sections. min_wall_upright: thinnest wall that is straight and stiff, not wavy or leaning.",
+                "min_wall_solid": null,
+                "min_wall_upright": null,
+                "notes": ""
+            },
+
+            "gaps": {
+                "_thresholds": "min_gap_open: narrowest slot with daylight all the way through. min_gap_clean: narrowest slot with no strings or bridged-over spots, so a part could actually slide in it.",
+                "min_gap_open": null,
+                "min_gap_clean": null,
+                "notes": ""
+            },
+
+            "snap": {
+                "_thresholds": "Beam thickness in mm. thinnest_clicks: thinnest beam that snaps in with a click and holds a pull. thinnest_survives_10_cycles: thinnest beam with no whitening or crack at the root after ten in-and-out cycles. thickest_by_hand: thickest beam you could push in without a tool.",
+                "thinnest_clicks": null,
+                "thinnest_survives_10_cycles": null,
+                "thickest_by_hand": null,
+                "notes": ""
+            }
+        }
+    }
+}

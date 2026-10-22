@@ -703,6 +703,182 @@
     "triangles": 1396,
     "volume": 2574.0441706572915
   },
+  "projects/tolerance_coupons/coupons.py::gaps#tolerance_coupons_gaps.stl": {
+    "area": 2803.862494834066,
+    "bbox_max": [
+      33.18281173706055,
+      7.25,
+      3.0
+    ],
+    "bbox_min": [
+      -33.18281173706055,
+      -7.25,
+      0.0
+    ],
+    "sha256": "460b2f9d17c55bf115563e2c3d56bdb509359c4f5de55445dc6d1713080e451c",
+    "triangles": 38410,
+    "volume": 2761.5545697749308
+  },
+  "projects/tolerance_coupons/coupons.py::peg#tolerance_coupons_peg.stl": {
+    "area": 875.3393817776717,
+    "bbox_max": [
+      8.852343559265137,
+      7.25,
+      11.0
+    ],
+    "bbox_min": [
+      -8.852343559265137,
+      -7.25,
+      0.0
+    ],
+    "sha256": "34294103d64baf33152f4c78e8f9d8665cd84c6c9d0264bf37f3af7ad980d50f",
+    "triangles": 8740,
+    "volume": 984.5296190228308
+  },
+  "projects/tolerance_coupons/coupons.py::peg_holes#tolerance_coupons_peg_holes.stl": {
+    "area": 4075.024833086357,
+    "bbox_max": [
+      47.150001525878906,
+      7.849999904632568,
+      4.0
+    ],
+    "bbox_min": [
+      -47.150001525878906,
+      -7.849999904632568,
+      0.0
+    ],
+    "sha256": "b7770a26d7b65a865ddbcc5eb155bfb8b11f05eb5fdc241300271db4fac7e1e6",
+    "triangles": 34358,
+    "volume": 4822.933363715323
+  },
+  "projects/tolerance_coupons/coupons.py::peg_holes_horizontal#tolerance_coupons_peg_holes_horizontal.stl": {
+    "area": 3854.9367598175313,
+    "bbox_max": [
+      50.28984451293945,
+      2.5,
+      11.699999809265137
+    ],
+    "bbox_min": [
+      -50.28984451293945,
+      -2.5,
+      0.0
+    ],
+    "sha256": "7624b907c1d30a56aebaa00a4ea4cac6155ea325a9f293c2bc64ad0cc55c9351",
+    "triangles": 34956,
+    "volume": 4503.023584396079
+  },
+  "projects/tolerance_coupons/coupons.py::press_holes#tolerance_coupons_press_holes.stl": {
+    "area": 3679.6319970173236,
+    "bbox_max": [
+      38.10859298706055,
+      7.75,
+      5.0
+    ],
+    "bbox_min": [
+      -38.10859298706055,
+      -7.75,
+      0.0
+    ],
+    "sha256": "67ccb7c6c6bd50ee76d60170734e5aca94264e6db685c685615fd06f38c7c028",
+    "triangles": 49266,
+    "volume": 4974.5651423264135
+  },
+  "projects/tolerance_coupons/coupons.py::snap_beams#tolerance_coupons_snap_beams.stl": {
+    "area": 3422.928050998057,
+    "bbox_max": [
+      37.919532775878906,
+      19.5,
+      5.0
+    ],
+    "bbox_min": [
+      -37.919532775878906,
+      -3.0,
+      0.0
+    ],
+    "sha256": "6837e7a3a9f6045b4eaacb0e836c1374d1e6c769f19c05296fcd30e8d08312bc",
+    "triangles": 26678,
+    "volume": 3178.5162337556126
+  },
+  "projects/tolerance_coupons/coupons.py::snap_receiver#tolerance_coupons_snap_receiver.stl": {
+    "area": 1021.0691724386226,
+    "bbox_max": [
+      11.489062309265137,
+      8.0,
+      3.0
+    ],
+    "bbox_min": [
+      -11.489062309265137,
+      -8.0,
+      0.0
+    ],
+    "sha256": "b764361912586fc4ba9db811c98bb8a8c094da41c4c37f40d05a45ea3ac403e2",
+    "triangles": 7982,
+    "volume": 1047.1368223531497
+  },
+  "projects/tolerance_coupons/coupons.py::tab#tolerance_coupons_tab.stl": {
+    "area": 1229.7806691137403,
+    "bbox_max": [
+      11.839062690734863,
+      8.25,
+      11.0
+    ],
+    "bbox_min": [
+      -11.839062690734863,
+      -8.25,
+      0.0
+    ],
+    "sha256": "98892fe8c72e0a62e0566084b8aba1e5e5cb12c945b3b1b941a3e9c9c387bd24",
+    "triangles": 14082,
+    "volume": 1349.749466335565
+  },
+  "projects/tolerance_coupons/coupons.py::tab_slots#tolerance_coupons_tab_slots.stl": {
+    "area": 3796.273291483662,
+    "bbox_max": [
+      37.54375076293945,
+      8.850000381469727,
+      4.0
+    ],
+    "bbox_min": [
+      -37.54375076293945,
+      -8.850000381469727,
+      0.0
+    ],
+    "sha256": "9fb49ef2bcc91aa884ae2718680efe7908338662eb7949e54be210411539b8d1",
+    "triangles": 30104,
+    "volume": 4326.308755591918
+  },
+  "projects/tolerance_coupons/coupons.py::tab_slots_chamfered#tolerance_coupons_tab_slots_chamfered.stl": {
+    "area": 4361.087141682204,
+    "bbox_max": [
+      41.705467224121094,
+      9.649999618530273,
+      4.0
+    ],
+    "bbox_min": [
+      -41.705467224121094,
+      -9.649999618530273,
+      0.0
+    ],
+    "sha256": "73aaab8643abf67506953952aa00aa96b83c8e039dd56423b06893f91d079970",
+    "triangles": 31812,
+    "volume": 5381.471689872296
+  },
+  "projects/tolerance_coupons/coupons.py::walls#tolerance_coupons_walls.stl": {
+    "area": 3129.7217423818024,
+    "bbox_max": [
+      33.18281173706055,
+      7.25,
+      8.0
+    ],
+    "bbox_min": [
+      -33.18281173706055,
+      -7.25,
+      0.0
+    ],
+    "sha256": "8351279a0e05a0b6db6549dc7ca98cd113b5d1cf6a4cecf6f98b2cec9df222bc",
+    "triangles": 28864,
+    "volume": 2287.6271293613804
+  },
   "projects/turing_panel/panel.py::panel#turing_panel_panel.stl": {
     "area": 761253.1361170767,
     "bbox_max": [

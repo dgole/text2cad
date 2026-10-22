@@ -1,0 +1,120 @@
+{
+    "_comment": "Tolerance test coupons. All dimensions in mm. Every coupon is a strip along X with its steps at a fixed pitch and a debossed label beside each step. Clearances are PER SIDE: a hole for a peg of diameter D at clearance c is D + 2c across.",
+
+    "_printer": "What the suite was designed around. PLACEHOLDER until the human confirms material and nozzle. Copied into results.json as the profile the measurements belong to.",
+    "printer": {
+        "material": "PLA",
+        "nozzle_diameter": 0.4,
+        "layer_height": 0.2
+    },
+
+    "_strip": "Common strip format. Strip width and step pitch are derived in code from the largest feature, the wall around it, and the label band along the -Y edge.",
+    "strip": {
+        "_thickness": "Plate the through-holes and slots go through; also the engagement length of a peg or tab in it.",
+        "thickness": 4.0,
+        "_wall": "Least material between a feature and the strip edge.",
+        "wall": 2.0,
+        "_label_band": "Strip of the top face along the -Y edge reserved for the step labels.",
+        "label_band": 4.5,
+        "_gap_between_steps": "Least material between neighbouring features. Pitch is this plus the largest feature, or wider if the labels need it.",
+        "gap_between_steps": 3.5,
+        "end_margin": 3.0,
+        "corner_fillet": 1.5
+    },
+
+    "_label": "Debossed text on the top face. height is the cap height of the digits; depth is how far it is cut in (two to three layers reads well on a 0.4 nozzle).",
+    "label": {
+        "height": 3.2,
+        "depth": 0.5,
+        "font": "Arial",
+        "font_kind": "bold",
+        "_title_height": "Strip title (PEG V, TAB C, ...) standing on end at the left.",
+        "title_height": 3.2
+    },
+
+    "_clearance_steps": "Per-side clearance series for the clearance coupons (peg holes vertical and horizontal, tab slots). Negative is interference.",
+    "clearance_steps": {
+        "min": -0.1,
+        "max": 0.6,
+        "step": 0.1
+    },
+
+    "_press_steps": "Per-side interference series for the press-fit coupon. Finer than the clearance series because 0.1 mm is a big jump in interference.",
+    "press_steps": {
+        "min": 0.0,
+        "max": -0.3,
+        "step": -0.05
+    },
+
+    "_peg": "The one male peg tried in every round hole. A future project's peg of a different diameter will not match exactly: small holes shrink more than big ones.",
+    "peg": {
+        "diameter": 6.0,
+        "_length": "Free length above the pad. Longer than the strip thickness so the tip comes out the far side and can be pushed back.",
+        "length": 8.0,
+        "_pad_thickness": "Pad the peg (and the tab) stand on, carrying the part's label. Something to push and pull by.",
+        "pad_thickness": 3.0
+    },
+
+    "_press": "The press-fit strip is thicker with more wall around each hole, so the hole has material to grip the peg and does not just split.",
+    "press": {
+        "strip_thickness": 5.0,
+        "wall": 2.5
+    },
+
+    "_horizontal": "Bar with holes whose axis runs along Y, parallel to the bed. The roof of each hole bridges, so they print oval. Labels go on the top face above each hole.",
+    "horizontal": {
+        "_bar_depth": "Y extent of the bar = length of each hole through it.",
+        "bar_depth": 5.0,
+        "wall_below_hole": 2.0,
+        "_wall_above_hole": "Roof over the largest hole; the labels are cut into its top.",
+        "wall_above_hole": 2.5
+    },
+
+    "_tab": "Rectangular tab in a through-slot: the mini_rack lip-in-notch kind of sliding joint. Clearance is applied per side to both width and thickness. One tab is the male; two slot strips, one with a 45 degree lead-in chamfer at each slot mouth and one without.",
+    "tab": {
+        "width": 8.0,
+        "thickness": 3.0,
+        "_length": "Free length above the pad.",
+        "length": 8.0,
+        "lead_in_chamfer": 0.8
+    },
+
+    "_comb": "Minimum wall and minimum gap. Walls stand on a thin base; gaps are through-slots in a solid strip. PLACEHOLDER ranges: revisit once material and nozzle are confirmed.",
+    "comb": {
+        "wall_min": 0.4,
+        "wall_max": 2.0,
+        "wall_step": 0.2,
+        "wall_height": 6.0,
+        "_wall_length": "Y extent of each wall.",
+        "wall_length": 6.0,
+        "wall_base_thickness": 2.0,
+        "gap_min": 0.2,
+        "gap_max": 1.0,
+        "gap_step": 0.1,
+        "_gap_length": "Y extent of each slot.",
+        "gap_length": 6.0,
+        "gap_strip_thickness": 3.0
+    },
+
+    "_snap": "Cantilever snap-fit. Beams are vertical plates sticking out of a spine in +Y, thickness along X, deflecting in X (bending stays within a layer, the strong direction). Every beam ends in the same head, thickness_max wide with a hook on its +X face, so one window in the receiver fits every beam and each has to deflect by catch_depth to click.",
+    "snap": {
+        "thickness_min": 0.8,
+        "thickness_max": 2.0,
+        "thickness_step": 0.2,
+        "_beam_length": "Spine face to the start of the head.",
+        "beam_length": 14.0,
+        "beam_height": 5.0,
+        "_catch_depth": "How far the hook stands proud of the head, and so how far the tip deflects to pass the window.",
+        "catch_depth": 1.0,
+        "_catch_length": "Head length along the beam. The lead-in ramp takes catch_depth of this at 45 degrees; the rest is the flat crest.",
+        "catch_length": 2.5,
+        "beam_pitch": 9.0,
+        "_spine_width": "Y extent of the spine; the labels sit on its top face.",
+        "spine_width": 6.0,
+        "_receiver_thickness": "Plate the hook latches under.",
+        "receiver_thickness": 3.0,
+        "receiver_margin": 3.0,
+        "_receiver_clearance": "Per-side clearance of the window around the head (width and height). A rule-of-thumb value; the peg and tab coupons are what replace it.",
+        "receiver_clearance": 0.25
+    }
+}
