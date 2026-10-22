@@ -18,8 +18,9 @@ Ask, or state your assumptions about:
   vents) and the back (ports, plugs, cable bend room), not just the outline.
 - **How it's used.** Slid in from the front? Lifted out? Stacked? Serviced
   often or set and forgotten? This decides lips, stops and access.
-- **The printer.** Bed size and material. A 220 mm bed rules out a 250 mm
-  part; PLA creeps under warm sustained load where PETG doesn't.
+- **The printer** is known (see Environment in the repo guide); don't ask
+  for it. Decide PLA or PETG for this part and say why: PLA creeps under
+  warm sustained load where PETG doesn't.
 - **Photos**, into `reference/`. You can read shape and relationships from
   them, never dimensions.
 

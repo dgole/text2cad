@@ -22,6 +22,11 @@ procedures live in skills under `.agents/skills/` — see **Skills** at the end.
 - **Python version:** 3.9. Use `from __future__ import annotations` and
   `typing` module types (not `X | Y` syntax).
 - **Units:** Everything is in **millimeters**.
+- **Printer:** Bambu Lab X1C, 256 x 256 x 256 mm build volume, 0.4 mm
+  nozzle, 0.2 mm layers. PLA by default (simpler to print); PETG when a
+  part sees sustained load or warmth. Say which one a project assumes in
+  its AGENTS.md, and keep any single part's footprint under 250 mm so it
+  fits with a brim.
 
 ## Repo layout
 
