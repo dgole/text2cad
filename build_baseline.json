@@ -1,4 +1,100 @@
 {
+  "projects/bottle_tree/tree.py::base#bottle_tree_base.stl": {
+    "area": 120619.41934488738,
+    "bbox_max": [
+      120.0,
+      119.96269989013672,
+      44.0
+    ],
+    "bbox_min": [
+      -120.0,
+      -119.96269989013672,
+      0.0
+    ],
+    "sha256": "6ba51e2ebe8ea9a4499e1ca34d78dda25bf93f69888052d408ce8a47c50b70d4",
+    "triangles": 19588,
+    "volume": 175209.86254082446
+  },
+  "projects/bottle_tree/tree.py::cap#bottle_tree_cap.stl": {
+    "area": 8899.82162028746,
+    "bbox_max": [
+      19.0,
+      18.994094848632812,
+      41.0
+    ],
+    "bbox_min": [
+      -19.0,
+      -18.994094848632812,
+      0.0
+    ],
+    "sha256": "a26bbf940cf9c203f343773dd86f469de4fc78f95cadbe5b7391fa5ca781c4ba",
+    "triangles": 10334,
+    "volume": 32454.304909505125
+  },
+  "projects/bottle_tree/tree.py::coupon#bottle_tree_coupon.stl": {
+    "area": 19173.615583627172,
+    "bbox_max": [
+      98.4118423461914,
+      18.994094848632812,
+      97.60423278808594
+    ],
+    "bbox_min": [
+      -19.0,
+      -18.994094848632812,
+      0.0
+    ],
+    "sha256": "ac72f690f92649cf872185aa01ef5f9cdad00586be4858b51023e97ca1828c7a",
+    "triangles": 6938,
+    "volume": 50372.10780869826
+  },
+  "projects/bottle_tree/tree.py::segment#bottle_tree_segment.stl": {
+    "area": 55780.51943252266,
+    "bbox_max": [
+      98.4118423461914,
+      79.65591430664062,
+      157.60423278808594
+    ],
+    "bbox_min": [
+      -97.2074203491211,
+      -98.17748260498047,
+      0.0
+    ],
+    "sha256": "e389f503bdcba4e6742284d7551307d6edf546e643f868e3080fd6a6d65f778d",
+    "triangles": 19350,
+    "volume": 121818.73846278065
+  },
+  "projects/bottle_tree/tree.py::tree#bottle_tree_tree.stl": {
+    "area": 545368.0793923882,
+    "bbox_max": [
+      120.0,
+      119.96269989013672,
+      803.2976684570312
+    ],
+    "bbox_min": [
+      -120.0,
+      -119.96269989013672,
+      0.0
+    ],
+    "sha256": "fbe31701243a6ea109fece0411cc44b32ef215c079025dc308f601e1e26dc2ac",
+    "triangles": 167512,
+    "volume": 1182095.3927315173
+  },
+  "projects/bottle_tree/tree.py::tree_bottles#bottle_tree_tree_bottles.stl": {
+    "area": 2275952.1727955965,
+    "bbox_max": [
+      223.98153686523438,
+      223.79843139648438,
+      904.2764282226562
+    ],
+    "bbox_min": [
+      -223.83624267578125,
+      -223.98252868652344,
+      0.0
+    ],
+    "sha256": "4783e127a0ff823079e8fcdaeca04ddea27265d9940fa40b03141c5ac814a499",
+    "triangles": 107128,
+    "volume": 23937459.38962087
+  },
   "projects/cable_hanger/hanger.py::bar#cable_hanger_bar.stl": {
     "area": 52469.8156396107,
     "bbox_max": [
