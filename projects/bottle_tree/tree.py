@@ -60,6 +60,8 @@ PEG_LENGTH = CFG["peg_length"]
 PEG_WIDTH = CFG["peg_width"]
 PEG_FIN = CFG["peg_fin_thickness"]
 PEG_ANGLE = CFG["peg_angle_deg"]
+PEG_UPTURN_LENGTH = CFG["peg_tip_upturn_length"]
+PEG_UPTURN_ANGLE = CFG["peg_tip_upturn_angle_deg"]
 PEG_STEP = CFG["peg_angle_step_deg"]
 PEGS_PER_SEGMENT = CFG["pegs_per_segment"]
 PEG_ROOT_MARGIN = CFG["peg_root_margin"]
@@ -159,11 +161,51 @@ def _check_joint(column_diameter: float, core_diameter: float) -> None:
             f"{core_diameter / 2}; the socket must flare out of the core, not step in")
 
 
-def _check_peg(peg_width: float, bore: float, peg_angle: float) -> None:
-    if peg_width > bore - 2.0:
+def _threading_diameter(peg: cq.Workplane) -> float:
+    """Smallest round bore the peg passes through with the bottle held in line
+    with the straight part: the minimal circle around the peg seen end-on,
+    measured on the solid itself. `peg` is as built by _peg_along_x, straight
+    part along +X and bent in the XZ plane, so the circle's centre lies on
+    y=0 and its height is the only unknown."""
+    vertices, _ = peg.val().tessellate(0.01, 0.05)
+    points = [(v.y, v.z) for v in vertices]
+
+    def radius(c: float) -> float:
+        return max(math.hypot(y, z - c) for y, z in points)
+
+    lo, hi = min(z for _, z in points), max(z for _, z in points)
+    for _ in range(100):
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        if radius(m1) < radius(m2):
+            hi = m2
+        else:
+            lo = m1
+    return 2 * radius((lo + hi) / 2)
+
+
+def _check_peg(peg_width: float, fin: float, bore: float, peg_angle: float,
+               peg_length: float, upturn_length: float) -> None:
+    if 0 < upturn_length < peg_width / 2:
         raise ValueError(
-            f"peg width {peg_width} leaves less than 1 mm per side in a "
-            f"{bore} mm bottle bore")
+            f"peg_tip_upturn_length {upturn_length} is shorter than the rounded "
+            f"end of a {peg_width} mm peg; use 0 for a straight peg")
+    if upturn_length > 0 and PEG_UPTURN_ANGLE <= peg_angle:
+        raise ValueError(
+            f"peg_tip_upturn_angle_deg {PEG_UPTURN_ANGLE} must exceed "
+            f"peg_angle_deg {peg_angle} for the tip to turn up")
+    needs = _threading_diameter(_peg_along_x(peg_length, peg_width, fin, 0.0, upturn_length,
+                                             PEG_UPTURN_ANGLE - peg_angle))
+    if needs > bore - 2.0:
+        raise ValueError(
+            f"the peg needs a {needs:.2f} mm bore to slide through, which leaves "
+            f"less than 1 mm per side in the {bore} mm bottle bore; narrow "
+            f"peg_width ({peg_width}) or shorten peg_tip_upturn_length ({upturn_length})")
+    if upturn_length > 0:
+        mouth = (BOTTLE_NECK_DIAMETER / 2) * math.tan(math.radians(peg_angle))
+        inside = peg_length - upturn_length - mouth
+        print(f"peg: threads a {needs:.2f} mm bore (bottle bore {bore}); the bend "
+              f"sits {inside:.0f} mm inside the mouth of a seated bottle",
+              file=sys.stderr)
     if peg_angle < 45.0:
         print(f"note: peg angle {peg_angle} < 45: the peg undersides need supports",
               file=sys.stderr)
@@ -301,21 +343,53 @@ def _place_on_peg(body: cq.Workplane, theta_deg: float, z_root: float, wall_r: f
     return body.rotate((0, 0, 0), (0, 0, 1), theta_deg)
 
 
-def _peg_along_x(length: float, width: float, fin: float, start: float) -> cq.Workplane:
-    """Cruciform peg along +X from x=start (negative: buried in the wall) to
-    x=length, tip rounded, with the cross turned 45 degrees so one valley
-    faces straight down (the drain) and the bottle rides on two fin edges."""
-    span = length - start
+def _cross_along_x(x0: float, x1: float, width: float, fin: float,
+                   round_end: bool) -> cq.Workplane:
+    """Cruciform bar along +X from x0 to x1, turned 45 degrees about its axis
+    so the cross is an X. With round_end the far end is rounded off."""
+    span = x1 - x0
     vertical = cq.Workplane("XY").box(span, fin, width, centered=(False, True, True))
     horizontal = cq.Workplane("XY").box(span, width, fin, centered=(False, True, True))
-    peg = vertical.union(horizontal).translate((start, 0, 0))
+    cross = vertical.union(horizontal).translate((x0, 0, 0))
+    if round_end:
+        r = width / 2
+        capsule = (cq.Workplane("YZ").workplane(offset=x0)
+                   .circle(r + 0.5).extrude(x1 - r - x0)
+                   .union(cq.Workplane("XY").sphere(r).translate((x1 - r, 0, 0))))
+        cross = cross.intersect(capsule)
+    return cross.rotate((0, 0, 0), (1, 0, 0), 45)
 
-    r = width / 2
-    capsule = (cq.Workplane("YZ").workplane(offset=start)
-               .circle(r + 0.5).extrude(length - r - start)
-               .union(cq.Workplane("XY").sphere(r).translate((length - r, 0, 0))))
-    peg = peg.intersect(capsule)
-    return peg.rotate((0, 0, 0), (1, 0, 0), 45)
+
+def _peg_along_x(length: float, width: float, fin: float, start: float,
+                 upturn_length: float, bend_deg: float) -> cq.Workplane:
+    """Cruciform peg along +X from x=start (negative: buried in the wall),
+    an X in section so one valley faces straight down (the drain) and the
+    bottle rides on two fin edges. `length` is measured along the peg's
+    path: the last upturn_length of it is the same cross bent bend_deg
+    toward +Z. The X is symmetric about the plane it bends in, so the two
+    legs are cut on the plane bisecting the bend and meet fin to fin, a
+    mitre. The far end is rounded either way."""
+    if upturn_length <= 0:
+        return _cross_along_x(start, length, width, fin, True)
+
+    bend_x = length - upturn_length
+    over = width  # each leg runs past the bend so the mitre has material to cut
+    main = _cross_along_x(start, bend_x + over, width, fin, False)
+    tip = (_cross_along_x(-over, upturn_length, width, fin, True)
+           .rotate((0, 0, 0), (0, 1, 0), -bend_deg)
+           .translate((bend_x, 0, 0)))
+
+    big = 4 * (width + upturn_length)
+
+    def tip_side(shift: float) -> cq.Workplane:
+        """Everything beyond the bisecting plane, on the tip's side of it."""
+        return (cq.Workplane("XY").box(big, big, big, centered=(False, True, True))
+                .translate((shift, 0, 0))
+                .rotate((0, 0, 0), (0, 1, 0), -bend_deg / 2)
+                .translate((bend_x, 0, 0)))
+
+    # The main leg keeps a hair past the plane so the union has overlap to fuse.
+    return main.cut(tip_side(0.01)).union(tip.intersect(tip_side(0.0))).clean()
 
 
 def _bottle_along_x(neck_d: float, body_d: float, shoulder: float, length: float,
@@ -372,7 +446,8 @@ def _spiral_advance(pegs: int, step: float) -> float:
 def _column_with_pegs(height: float, roots: Sequence[Tuple[float, float]],
                       column_diameter: float, core_diameter: float,
                       peg_length: float, peg_width: float, peg_fin: float,
-                      peg_angle: float, key_angle_deg: float) -> cq.Workplane:
+                      peg_angle: float, upturn_length: float,
+                      key_angle_deg: float) -> cq.Workplane:
     wall_r = column_diameter / 2
     core_r = core_diameter / 2
 
@@ -382,7 +457,8 @@ def _column_with_pegs(height: float, roots: Sequence[Tuple[float, float]],
     # Pegs start a little inside the core so they fuse through the full wall;
     # the bore and socket cuts below trim them back.
     start = -(wall_r - (core_r - 1.0)) / math.cos(math.radians(peg_angle))
-    peg = _peg_along_x(peg_length, peg_width, peg_fin, start)
+    peg = _peg_along_x(peg_length, peg_width, peg_fin, start, upturn_length,
+                       PEG_UPTURN_ANGLE - peg_angle)
     half = _root_half_height(peg_width, peg_angle)
     for theta, z in roots:
         body = body.union(_place_on_peg(peg, theta, z, wall_r, peg_angle))
@@ -451,6 +527,7 @@ def build_segment(
     peg_length: float = PEG_LENGTH,
     peg_width: float = PEG_WIDTH,
     peg_fin_thickness: float = PEG_FIN,
+    peg_tip_upturn_length: float = PEG_UPTURN_LENGTH,
     column_diameter: float = COLUMN_DIAMETER,
     core_diameter: float = CORE_DIAMETER,
     bottle_clearance: float = BOTTLE_CLEARANCE,
@@ -458,7 +535,8 @@ def build_segment(
     """The repeating segment: a column with pegs_per_segment pegs on the
     spiral, a keyed tapered plug on top and the matching socket underneath."""
     _check_joint(column_diameter, core_diameter)
-    _check_peg(peg_width, BOTTLE_BORE_DIAMETER, peg_angle_deg)
+    _check_peg(peg_width, peg_fin_thickness, BOTTLE_BORE_DIAMETER, peg_angle_deg,
+               peg_length, peg_tip_upturn_length)
     _check_bottles(pegs_per_segment, rise_per_peg, peg_angle_step_deg, peg_angle_deg,
                    peg_width, column_diameter, bottle_clearance)
 
@@ -471,7 +549,8 @@ def build_segment(
           file=sys.stderr)
     advance = _spiral_advance(pegs_per_segment, peg_angle_step_deg)
     body = _column_with_pegs(height, roots, column_diameter, core_diameter, peg_length,
-                             peg_width, peg_fin_thickness, peg_angle_deg, advance)
+                             peg_width, peg_fin_thickness, peg_angle_deg,
+                             peg_tip_upturn_length, advance)
     body = _check_print(body, "segment")
     _check_stack(body, height, pegs_per_segment * peg_angle_step_deg, "segment")
     return body
@@ -484,6 +563,7 @@ def build_coupon(
     peg_length: float = PEG_LENGTH,
     peg_width: float = PEG_WIDTH,
     peg_fin_thickness: float = PEG_FIN,
+    peg_tip_upturn_length: float = PEG_UPTURN_LENGTH,
     column_diameter: float = COLUMN_DIAMETER,
     core_diameter: float = CORE_DIAMETER,
 ) -> cq.Workplane:
@@ -491,14 +571,15 @@ def build_coupon(
     they stack, the key turns the second by one spiral step, and a bottle
     hangs on each."""
     _check_joint(column_diameter, core_diameter)
-    _check_peg(peg_width, BOTTLE_BORE_DIAMETER, peg_angle_deg)
+    _check_peg(peg_width, peg_fin_thickness, BOTTLE_BORE_DIAMETER, peg_angle_deg,
+               peg_length, peg_tip_upturn_length)
     z0 = _first_peg_height(peg_width, peg_angle_deg, DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
     needed = z0 + _root_half_height(peg_width, peg_angle_deg) + PEG_ROOT_MARGIN
     if coupon_height < needed:
         raise ValueError(f"coupon_height {coupon_height} is below the {needed:.1f} the peg root needs")
     body = _column_with_pegs(coupon_height, [(0.0, z0)], column_diameter, core_diameter,
                              peg_length, peg_width, peg_fin_thickness, peg_angle_deg,
-                             _spiral_advance(1, peg_angle_step_deg))
+                             peg_tip_upturn_length, _spiral_advance(1, peg_angle_step_deg))
     body = _check_print(body, "coupon")
     _check_stack(body, coupon_height, peg_angle_step_deg, "coupon")
     return body
@@ -607,7 +688,8 @@ PARAMS = {
     "rise_per_peg": (RISE, "Height from one peg to the next"),
     "peg_angle_step_deg": (PEG_STEP, "Rotation from one peg to the next (137.508 = golden angle)"),
     "peg_angle_deg": (PEG_ANGLE, "Peg rise above horizontal"),
-    "peg_length": (PEG_LENGTH, "Peg length from the wall to the tip"),
+    "peg_length": (PEG_LENGTH, "Peg length from the wall to the tip, along its path"),
+    "peg_tip_upturn_length": (PEG_UPTURN_LENGTH, "Length of the upturned tip; 0 = straight peg"),
     "peg_width": (PEG_WIDTH, "Tip-to-tip width of the cruciform peg"),
     "peg_fin_thickness": (PEG_FIN, "Thickness of each fin of the cross"),
     "column_diameter": (COLUMN_DIAMETER, "Outside diameter of the column"),
