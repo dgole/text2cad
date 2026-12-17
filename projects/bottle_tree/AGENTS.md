@@ -112,6 +112,21 @@ the idea on the table is a stub that leans toward where the load bears
 instead of a cone, a plain cylinder sheared over by the lip, which keeps
 the hook on the loaded side and cuts the play to the hole's clearance.
 
+**Hook hinge (experiment, `hook.py`).** The first folding-arm coupon,
+kept as its own stages to compare in the hand with the fork. A pivot bar
+bridges two ears on the column; the arm's root is a hook with a round
+seat open on its underside, held on by a spring finger with a barb.
+Swung down, a bottle's weight pulls the seat's solid back wall onto the
+bar and presses the heel on the stop, so nothing in the load path
+depends on the snap. The root is one piece 8.7 mm wide: no slots, no
+pins to come off, and a sideways push has nothing to unlatch. Its one
+known weakness is the bridge over the seat and the finger's pocket,
+which is the arm's only connection to its heel; `hook.py` measures the
+bending stress there on slices of the solid and refuses to build over
+10 MPa. Its settings are the `hook_*` keys, separate from the fork's,
+so nothing done to one moves the other. The script as first printed is
+kept in `reference/hinge_hook_v1/`.
+
 **Open questions.** Bottle dimensions are spec-sheet placeholders. The
 upturned tip lifts the point the bottle rests on, so a bottle should hang
 a few degrees closer to the peg's angle than a straight peg would hold
@@ -139,6 +154,8 @@ distance from mouth to full body diameter) before the segment print.
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
 | `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
 | `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
+| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Use a brim. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
+| `hook_stub`    | Short column with pivot bar, ears and stop face (`hook.py`) | Identical to the first hinge stub printed; no need to reprint                                                                   |
 | `tree`         | Preview of `tree_segments` segments on the base, not a print | Viewer only: the spiral runs continuously across joints                                                                      |
 | `tree_bottles` | The same with a bottle on every peg                        | Viewer only: packing and overall size                                                                                           |
 
@@ -250,3 +267,25 @@ CLI flags override config values for one-off tweaks.
   note only. Lesson recorded: when the human asks for named changes,
   change those against the last print and nothing else. Not yet
   printed.
+- 2026-12-16, sixth round: the human asked whether the original hook
+  had been given up too easily. It had: its one defect (a 2.5 mm bridge
+  over the finger's pocket, where it whitened) was never fixed before
+  the fork replaced it, and its script had been overwritten without a
+  commit. Recovered from session history, proved identical to the
+  recovered build, and brought back as `hook.py` with its own `hook_*`
+  settings. A strength check on slices of the solid was added and
+  reports 32.6 MPa on the as-printed arm. The fix changes three things
+  on the arm and nothing on the stub: the pocket behind the finger is
+  2.7 mm tall (was 4.5), level with the top of the seat; the bridge over
+  it is 4.6 mm (was 2.5), which makes the root 0.3 mm taller; and the
+  slit ends in a round. Stress is 9.6 MPa. The costs: the finger is
+  6.2 mm long (was 8), so it strains 1.87% going on (was 1.12%; the
+  limit went from 1.5% to 2%) and clicks on with about 19 N (was 9),
+  and there is 0.7 mm to spare behind the bar when starting the arm on
+  (was 1.0). The human then asked for the sharp point at the bottom
+  rear of the hook to be smoothed: the underside and the heel flat meet
+  at 45 degrees and printed as a knife edge. It now has a 1.5 mm round
+  (`hook_heel_tip_radius`), which sets the point back 2.4 mm and takes
+  3.6 mm off the bottom of the 8 mm heel flat; the stop's push rises
+  from 18 to 21 N because it acts higher. Arm only; the stub is still
+  the one printed. Not yet printed.

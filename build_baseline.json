@@ -31,6 +31,38 @@
     "triangles": 3598,
     "volume": 44876.208898847864
   },
+  "projects/bottle_tree/hook.py::hook_arm#bottle_tree_hook_arm.stl": {
+    "area": 4608.9260667763,
+    "bbox_max": [
+      87.56842041015625,
+      9.574518203735352,
+      8.699495315551758
+    ],
+    "bbox_min": [
+      -21.177669525146484,
+      -4.949747562408447,
+      2.6645352591003757e-15
+    ],
+    "sha256": "75e644edfab3c01f55e77b3925ea3db03dbb5e2a770826cd100227fc401ca96e",
+    "triangles": 3216,
+    "volume": 6490.059110333968
+  },
+  "projects/bottle_tree/hook.py::hook_stub#bottle_tree_hook_stub.stl": {
+    "area": 15588.459659992275,
+    "bbox_max": [
+      39.0,
+      34.98912048339844,
+      36.0
+    ],
+    "bbox_min": [
+      -35.0,
+      -34.98912048339844,
+      0.0
+    ],
+    "sha256": "077516aa21e4747687762ef6604915c3d5ae552f23686ef3d8e946a7ffa9f3bf",
+    "triangles": 2162,
+    "volume": 40798.97639362618
+  },
   "projects/bottle_tree/tree.py::base#bottle_tree_base.stl": {
     "area": 120619.41934488738,
     "bbox_max": [
