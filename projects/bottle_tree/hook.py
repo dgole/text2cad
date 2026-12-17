@@ -55,7 +55,6 @@ BAR_DIAMETER = CFG["hook_bar_diameter"]
 SEAT_CLEARANCE = CFG["hook_seat_clearance"]
 SIDE_CLEARANCE = CFG["hook_side_clearance"]
 EAR_GAP_OVER_ARM = CFG["hook_ear_gap_over_arm"]
-FIRST_PIVOT = CFG["hook_first_pivot_height"]
 EAR_THICKNESS = CFG["hook_ear_thickness"]
 EAR_WALL = CFG["hook_ear_wall"]
 FINGER_THICKNESS = CFG["hook_snap_finger_thickness"]
@@ -532,18 +531,13 @@ def _bracket(pivot_z: float = 0.0) -> cq.Workplane:
 @functools.lru_cache(maxsize=None)
 def _segment_layout() -> Tuple[float, Tuple[Tuple[float, float], ...]]:
     """Column height of a hinged segment, and (angle, pivot height) of each
-    of its hinges. Each pivot keeps the tree's rise and step. The first
-    pivot's height is a setting; it has to keep the whole hinge, including
-    the part buried in the wall, above the bottom face. The last leaves
-    room above it for its ears."""
-    box = _bracket().val().BoundingBox()
-    first = FIRST_PIVOT
-    if first + box.zmin < T.PEG_ROOT_MARGIN - 0.001:
-        raise ValueError(
-            f"hook_first_pivot_height {FIRST_PIVOT} puts the lowest hinge, which reaches "
-            f"{-box.zmin:.1f} below its pivot, within {first + box.zmin:.1f} mm of the "
-            f"segment's bottom face; peg_root_margin is {T.PEG_ROOT_MARGIN}")
-    height = first + (T.PEGS_PER_SEGMENT - 1) * T.RISE + box.zmax + T.PEG_ROOT_MARGIN
+    of its hinges, packed as short as this hinge allows. Each pivot keeps
+    the tree's rise and step. The lowest hinge's stop face ends on the
+    segment's bottom face: what a hinge has below that is only the sloped
+    brace it prints on, and the lowest one prints on the bed instead (see
+    _hinged_column). The highest hinge's ears end flush with the shoulder."""
+    first = -_block_bottom()
+    height = first + (T.PEGS_PER_SEGMENT - 1) * T.RISE + _bracket().val().BoundingBox().zmax
     pivots = tuple((k * T.PEG_STEP, first + k * T.RISE) for k in range(T.PEGS_PER_SEGMENT))
     return height, pivots
 
@@ -574,6 +568,9 @@ def _hinged_column() -> cq.Workplane:
     bracket = _bracket()
     for theta, z in pivots:
         body = body.union(_on_tree(bracket, theta, z))
+    # The lowest hinge's brace would hang below the bottom face; it sits on
+    # the bed, so that part is simply cut off.
+    body = body.cut(cq.Workplane("XY").circle(wall_r + 60).extrude(60).translate((0, 0, -60)))
 
     total = height + T.PLUG_LENGTH
     core = (cq.Workplane("XY").circle(core_r).extrude(height + 0.002)
@@ -704,7 +701,7 @@ def build_hook_tree(folded: int) -> cq.Workplane:
     height, pivots = _segment_layout()
     pitch = T._segment_pitch(height)
     advance = T.PEGS_PER_SEGMENT * T.PEG_STEP
-    z_first = T.BASE_FLOOR + T.BASE_BOSS_HEIGHT + T.SEAT_GAP
+    z_first = T.BASE_FLOOR + T.BASE_BOSS_HEIGHT
     segment = _hinged_column()
     arm = _arm_on_pivot(_arm_at_pivot(), 90.0 if folded else T.PEG_ANGLE)
 

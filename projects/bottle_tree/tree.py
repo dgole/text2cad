@@ -72,7 +72,11 @@ PLUG_LENGTH = CFG["plug_length"]
 PLUG_BASE_DIAMETER = CFG["plug_base_diameter"]
 PLUG_TIP_DIAMETER = CFG["plug_tip_diameter"]
 PLUG_BORE_DIAMETER = CFG["plug_bore_diameter"]
-SEAT_GAP = CFG["joint_seat_gap"]
+PLUG_CLEARANCE = CFG["joint_plug_clearance"]
+CRUSH_RIBS = CFG["joint_crush_rib_count"]
+CRUSH_RIB_WIDTH = CFG["joint_crush_rib_width"]
+CRUSH_RIB_INTERFERENCE = CFG["joint_crush_rib_interference"]
+MOUTH_CHAMFER = CFG["joint_socket_mouth_chamfer"]
 SOCKET_EXTRA = CFG["socket_extra_depth"]
 KEY_WIDTH = CFG["key_width"]
 KEY_HEIGHT = CFG["key_height"]
@@ -127,10 +131,9 @@ def _socket_depth(plug_length: float = PLUG_LENGTH, extra: float = SOCKET_EXTRA)
 
 
 def _segment_pitch(height: float) -> float:
-    """Face-to-face distance between stacked parts: the socket surface is the
-    plug surface pushed joint_seat_gap deeper, so the taper seats with the
-    upper face that far above the lower shoulder."""
-    return height + SEAT_GAP
+    """Face-to-face distance between stacked parts. The upper part's bottom
+    face rests on the lower part's shoulder, so this is the height itself."""
+    return height
 
 
 def _taper_slope() -> float:
@@ -139,7 +142,16 @@ def _taper_slope() -> float:
 
 
 def _check_joint(column_diameter: float, core_diameter: float) -> None:
-    socket_mouth_r = PLUG_BASE_DIAMETER / 2 - SEAT_GAP * _taper_slope()
+    socket_mouth_r = PLUG_BASE_DIAMETER / 2 + PLUG_CLEARANCE
+    seat = column_diameter / 2 - socket_mouth_r - MOUTH_CHAMFER
+    if seat < 3.0:
+        raise ValueError(
+            f"the shoulders meet on a ring only {seat:.2f} mm wide; column "
+            f"{column_diameter} against plug {PLUG_BASE_DIAMETER} plus "
+            f"joint_socket_mouth_chamfer {MOUTH_CHAMFER}")
+    if CRUSH_RIBS and CRUSH_RIB_INTERFERENCE <= 0:
+        raise ValueError("joint_crush_rib_interference must be above 0, or the ribs "
+                         "do not reach the socket wall")
     socket_wall = column_diameter / 2 - socket_mouth_r - KEY_HEIGHT - KEY_CLEARANCE
     if socket_wall < 3.0:
         raise ValueError(
@@ -406,20 +418,64 @@ def _plug(z_base: float, key_angle_deg: float) -> cq.Workplane:
     rib = _radial_box(PLUG_BORE_DIAMETER / 2 + 0.5, r0 + KEY_HEIGHT + 1, KEY_WIDTH,
                       z_base, z_base + PLUG_LENGTH - 1.0, key_angle_deg)
     rib = rib.intersect(_frustum(r0 + KEY_HEIGHT, r1 + KEY_HEIGHT, PLUG_LENGTH, z_base))
-    return plug.union(rib)
+    plug = plug.union(rib)
+    for k in range(CRUSH_RIBS):
+        plug = plug.union(_crush_rib(z_base, key_angle_deg + (k + 0.5) * 360.0 / CRUSH_RIBS))
+    return plug
+
+
+CRUSH_RIB_STOP = 4.0   # the ribs end this far below the plug's tip
+CRUSH_RIB_RAMP = 6.0   # and rise to full height over this length, as a lead-in
+
+
+def _crush_rib_height() -> float:
+    return PLUG_CLEARANCE + CRUSH_RIB_INTERFERENCE
+
+
+def _crush_rib(z_base: float, angle_deg: float) -> cq.Workplane:
+    """One pointed rib lying along the plug's taper: a triangle in section,
+    so only its crest has to squash."""
+    slope = _taper_slope()
+    r0 = PLUG_BASE_DIAMETER / 2
+    h, w, embed = _crush_rib_height(), CRUSH_RIB_WIDTH, 0.5
+    root = w / 2 * (h + embed) / h
+    rib = (cq.Workplane("XY").polyline([(-embed, -root), (-embed, root), (h, 0)]).close()
+           .extrude(PLUG_LENGTH + 2).translate((0, 0, -1))
+           .rotate((0, 0, 0), (0, 1, 0), -math.degrees(math.atan(slope)))
+           .translate((r0, 0, z_base)))
+    z_full = PLUG_LENGTH - CRUSH_RIB_STOP - CRUSH_RIB_RAMP
+    z_end = PLUG_LENGTH - CRUSH_RIB_STOP
+    keep = (cq.Workplane("XZ").polyline([
+        (0, 0), (r0 + h + 0.05, 0), (r0 - z_full * slope + h + 0.05, z_full),
+        (r0 - z_end * slope, z_end), (0, z_end)]).close()
+        .revolve(360, (0, 0, 0), (0, 1, 0)).translate((0, 0, z_base)))
+    return rib.intersect(keep).rotate((0, 0, 0), (0, 0, 1), angle_deg)
+
+
+def _crush_volume() -> float:
+    """Plastic the crush ribs have to give up when a joint closes: the tips
+    of the triangles that stand past the socket wall."""
+    h, i = _crush_rib_height(), CRUSH_RIB_INTERFERENCE
+    tip = 0.5 * i * (CRUSH_RIB_WIDTH * i / h)
+    return CRUSH_RIBS * tip * (PLUG_LENGTH - CRUSH_RIB_STOP - CRUSH_RIB_RAMP / 2)
 
 
 def _socket_cutter(slot_angle_deg: float = SLOT_ANGLE) -> cq.Workplane:
     """Tapered socket plus key slot, to cut from the bottom face at z=0. The
-    socket surface is the plug surface pushed joint_seat_gap deeper, so the
-    plug seats on the taper that much before the shoulders could meet."""
+    socket surface is the plug surface moved outward by joint_plug_clearance,
+    so the plug cannot wedge before the shoulders meet. The mouth is
+    chamfered, and the slot's mouth relieved, so the first layer's flare
+    stays clear of the plug's root."""
     slope = _taper_slope()
     depth = _socket_depth()
-    r_mouth = PLUG_BASE_DIAMETER / 2 - SEAT_GAP * slope
+    r_mouth = PLUG_BASE_DIAMETER / 2 + PLUG_CLEARANCE
     r_bottom = r_mouth - depth * slope
     socket = _frustum(r_mouth + 0.0, r_bottom, depth, -0.001).union(
-        cq.Workplane("XY").circle(r_mouth).extrude(1.0).translate((0, 0, -1.0)))
+        cq.Workplane("XY").circle(r_mouth + MOUTH_CHAMFER).extrude(1.0).translate((0, 0, -1.0)))
+    socket = socket.union(_frustum(r_mouth + MOUTH_CHAMFER, r_mouth, MOUTH_CHAMFER, -0.001))
     kc = KEY_CLEARANCE
+    socket = socket.union(_radial_box(0.0, r_mouth + KEY_HEIGHT + kc + 0.5, KEY_WIDTH + 2 * kc + 1.0,
+                                      -1.0, MOUTH_CHAMFER, slot_angle_deg))
     slot = _radial_box(0.0, r_mouth + KEY_HEIGHT + kc + 1, KEY_WIDTH + 2 * kc,
                        -1.0, depth, slot_angle_deg)
     slot = slot.intersect(_frustum(r_mouth + KEY_HEIGHT + kc + slope,
@@ -483,8 +539,9 @@ def _overlap(a: cq.Workplane, b: cq.Workplane) -> float:
 
 def _check_stack(part: cq.Workplane, height: float, advance_deg: float, what: str) -> None:
     """Seat a copy of the part on its own plug and prove the joint in CAD: at
-    the nominal pitch and rotation nothing touches; twisted a few degrees the
-    rib hits the slot wall; pushed deeper the taper binds."""
+    the nominal pitch and rotation only the crush ribs' crests overlap;
+    twisted a few degrees the key hits the slot wall; pushed deeper the
+    shoulders stop it."""
     pitch = _segment_pitch(height)
 
     def seated(dz: float, twist: float) -> cq.Workplane:
@@ -492,14 +549,20 @@ def _check_stack(part: cq.Workplane, height: float, advance_deg: float, what: st
                 .translate((0, 0, pitch + dz)))
 
     clash = _overlap(part, seated(0.0, 0.0))
-    if clash > 1.0:
-        raise ValueError(f"{what}: a stacked copy overlaps itself by {clash:.1f} mm^3")
+    crush = _crush_volume()
+    if clash > 1.0 + crush:
+        raise ValueError(f"{what}: a stacked copy overlaps itself by {clash:.1f} mm^3; "
+                         f"the crush ribs account for only {crush:.1f}")
+    if CRUSH_RIBS and clash < 0.3 * crush:
+        raise ValueError(f"{what}: the crush ribs overlap the socket by {clash:.2f} mm^3, "
+                         f"expected about {crush:.1f}; they do not reach its wall")
     for twist in (4.0, -4.0):
         if _overlap(part, seated(0.0, twist)) < 1.0:
             raise ValueError(f"{what}: the key does not stop a {twist} degree twist")
     if _overlap(part, seated(-1.0, 0.0)) < 1.0:
-        raise ValueError(f"{what}: the taper does not bind when pushed 1 mm past its seat")
-    print(f"{what}: stacks at {pitch:.1f} mm pitch, key and taper engage", file=sys.stderr)
+        raise ValueError(f"{what}: nothing stops it when pushed 1 mm past its seat")
+    print(f"{what}: stacks at {pitch:.1f} mm pitch with the shoulders meeting; the key holds "
+          f"the angle and {CRUSH_RIBS} crush ribs give up {clash:.1f} mm^3", file=sys.stderr)
 
 
 # ---------------------------------------------------------------------------
@@ -631,7 +694,7 @@ def build_tree(with_bottles: int, tree_segments: int = TREE_SEGMENTS) -> cq.Work
     height = _segment_height(PEGS_PER_SEGMENT, RISE, PEG_WIDTH, PEG_ANGLE, PEG_ROOT_MARGIN)
     pitch = _segment_pitch(height)
     advance = PEGS_PER_SEGMENT * PEG_STEP
-    z_first = BASE_FLOOR + BASE_BOSS_HEIGHT + SEAT_GAP
+    z_first = BASE_FLOOR + BASE_BOSS_HEIGHT
 
     tree = base
     for j in range(tree_segments):
