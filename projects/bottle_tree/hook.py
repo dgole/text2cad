@@ -36,6 +36,7 @@ from __future__ import annotations
 import math
 import sys
 from pathlib import Path
+import functools
 from typing import List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
@@ -53,6 +54,8 @@ STOP_PROUD = CFG["hook_stop_face_proud"]
 BAR_DIAMETER = CFG["hook_bar_diameter"]
 SEAT_CLEARANCE = CFG["hook_seat_clearance"]
 SIDE_CLEARANCE = CFG["hook_side_clearance"]
+EAR_GAP_OVER_ARM = CFG["hook_ear_gap_over_arm"]
+FIRST_PIVOT = CFG["hook_first_pivot_height"]
 EAR_THICKNESS = CFG["hook_ear_thickness"]
 EAR_WALL = CFG["hook_ear_wall"]
 FINGER_THICKNESS = CFG["hook_snap_finger_thickness"]
@@ -83,12 +86,31 @@ Point = Tuple[float, float]
 # Derived geometry
 # ---------------------------------------------------------------------------
 
-def _tang_thickness() -> float:
-    """Thickness of the arm's root along the hinge axis: the X section's
-    extent across its fin tips, less the trimmed feet, so the root and the
-    feet share one flat face on the bed."""
+def _peg_thickness() -> float:
+    """The arm's extent along the hinge axis: the X section across its fin
+    tips, less the trimmed feet it stands on as it prints."""
     reach = (T.PEG_WIDTH / 2 + T.PEG_FIN / 2) / math.sqrt(2)
     return 2 * (reach - FOOT_TRIM)
+
+
+def _ear_gap() -> float:
+    """Clear width between the ears: set from the arm, not from the hook,
+    so tightening the hook's fit never moves the ears."""
+    return _peg_thickness() + EAR_GAP_OVER_ARM
+
+
+def _tang_thickness() -> float:
+    """Width of the hook along the hinge axis: the gap between the ears
+    less the clearance each side. At least the arm's own width; any more
+    than that stands above the arm as it lies on the bed, so the hook and
+    the arm's feet still share one flat face."""
+    width = _ear_gap() - 2 * SIDE_CLEARANCE
+    if width < _peg_thickness() - 0.001:
+        raise ValueError(
+            f"hook_side_clearance {SIDE_CLEARANCE} makes the hook {width:.2f} wide, narrower "
+            f"than the arm lying on its side ({_peg_thickness():.2f}); it would not reach the "
+            f"bed. hook_ear_gap_over_arm is {EAR_GAP_OVER_ARM}")
+    return width
 
 
 def _pivot_from_wall() -> float:
@@ -255,8 +277,12 @@ def _arm_at_pivot(seat_clearance: float = SEAT_CLEARANCE,
     peg = (T._peg_along_x(_arm_length(), T.PEG_WIDTH, T.PEG_FIN, cross_start,
                           T.PEG_UPTURN_LENGTH, T.PEG_UPTURN_ANGLE - T.PEG_ANGLE)
            .rotate((0, 0, 0), (1, 0, 0), -90))
+    # The hook is centred between the ears; the arm sits to one side of
+    # that by half of whatever the hook is wider, so both rest on the bed.
     big = 4 * T.PEG_LENGTH
-    peg = peg.intersect(cq.Workplane("XY").box(big, big, thickness))
+    aside = -(thickness - _peg_thickness()) / 2
+    peg = (peg.translate((0, 0, aside))
+           .intersect(cq.Workplane("XY").box(big, big, _peg_thickness()).translate((0, 0, aside))))
     needs = T._threading_diameter(peg.rotate((0, 0, 0), (1, 0, 0), 90))
     if needs > T.BOTTLE_BORE_DIAMETER - 2.0:
         raise ValueError(f"the arm needs a {needs:.2f} mm bore; the bottle bore is "
@@ -369,15 +395,55 @@ def _pivot() -> Point:
     return x, STUB_FOOT_THICKNESS + 0.5 + 1.0 + brace
 
 
-def _stub_solid() -> cq.Workplane:
+def _block_bottom() -> float:
+    """Bottom of the stop face, as a height relative to the pivot: 2 mm
+    below where the heel's lowest point lands."""
+    a = math.radians(T.PEG_ANGLE)
+    return (-TANG_BELOW - STANDOFF * math.sin(a)) / math.cos(a) - 2.0
+
+
+def _bracket_parts(pivot_z: float) -> List[cq.Workplane]:
+    """What a hinge adds to a column, for a hinge at angle 0 with its pivot
+    at pivot_z: two ears, the stop face between them, and the pivot bar.
+    All of it runs 4 mm into the column wall."""
     wall_r = T.COLUMN_DIAMETER / 2
     inner = wall_r - 4.0  # how far the bracket is buried in the column wall
     stop_x = wall_r + STOP_PROUD
-    pivot_x, pivot_z = _pivot()
+    pivot_x = wall_r + _pivot_from_wall()
     ear_r = BAR_DIAMETER / 2 + EAR_WALL
-    gap = _tang_thickness() + 2 * SIDE_CLEARANCE
+    gap = _ear_gap()
     width = gap + 2 * EAR_THICKNESS
     top = pivot_z + ear_r
+
+    # Ears: flat on top, round the bar with a chamfered nose, and braced back
+    # to the column at 45 degrees underneath.
+    ear = [
+        (inner, top),
+        (pivot_x, top),
+        (pivot_x + ear_r, pivot_z),
+        (pivot_x + ear_r, pivot_z - 1.0),
+        (inner, pivot_z - 1.0 - (pivot_x + ear_r - inner)),
+    ]
+    parts = [_plate(ear, EAR_THICKNESS, side * (gap + EAR_THICKNESS) / 2) for side in (1, -1)]
+
+    # Stop face between the ears, chamfered underneath for the same reason.
+    block_bottom = pivot_z + _block_bottom()
+    parts.append(_plate([
+        (inner, top),
+        (stop_x, top),
+        (stop_x, block_bottom),
+        (inner, block_bottom - (stop_x - inner)),
+    ], width, 0.0))
+
+    parts.append(cq.Workplane("XZ").center(pivot_x, pivot_z).circle(BAR_DIAMETER / 2)
+                 .extrude(width).translate((0, width / 2, 0)))
+    return parts
+
+
+def _stub_solid() -> cq.Workplane:
+    wall_r = T.COLUMN_DIAMETER / 2
+    pivot_x, pivot_z = _pivot()
+    top = pivot_z + BAR_DIAMETER / 2 + EAR_WALL
 
     if STUB_HEIGHT < top + 0.5:
         raise ValueError(f"hook_stub_height {STUB_HEIGHT} is below the ears' top at {top:.1f}")
@@ -389,33 +455,8 @@ def _stub_solid() -> cq.Workplane:
     body = cq.Workplane("XY").circle(wall_r).extrude(STUB_HEIGHT)
     body = body.union(cq.Workplane("XY").circle(STUB_FOOT_DIAMETER / 2)
                       .extrude(STUB_FOOT_THICKNESS))
-
-    # Ears: flat on top, round the bar with a chamfered nose, and braced back
-    # to the column at 45 degrees underneath.
-    ear = [
-        (inner, top),
-        (pivot_x, top),
-        (pivot_x + ear_r, pivot_z),
-        (pivot_x + ear_r, pivot_z - 1.0),
-        (inner, pivot_z - 1.0 - (pivot_x + ear_r - inner)),
-    ]
-    for side in (1, -1):
-        body = body.union(_plate(ear, EAR_THICKNESS, side * (gap + EAR_THICKNESS) / 2))
-
-    # Stop face between the ears, chamfered underneath for the same reason.
-    a = math.radians(T.PEG_ANGLE)
-    heel_bottom_z = pivot_z + (-TANG_BELOW - STANDOFF * math.sin(a)) / math.cos(a)
-    block_bottom = heel_bottom_z - 2.0
-    body = body.union(_plate([
-        (inner, top),
-        (stop_x, top),
-        (stop_x, block_bottom),
-        (inner, block_bottom - (stop_x - inner)),
-    ], width, 0.0))
-
-    bar = (cq.Workplane("XZ").center(pivot_x, pivot_z).circle(BAR_DIAMETER / 2)
-           .extrude(width).translate((0, width / 2, 0)))
-    body = body.union(bar)
+    for part in _bracket_parts(pivot_z):
+        body = body.union(part)
 
     core = (cq.Workplane("XY").circle(T.CORE_DIAMETER / 2).extrude(STUB_HEIGHT + 2)
             .translate((0, 0, -1)))
@@ -475,9 +516,221 @@ def build_hook_stub() -> cq.Workplane:
     return stub
 
 
+# ---------------------------------------------------------------------------
+# The hinge on the tree's segment
+# ---------------------------------------------------------------------------
+
+def _bracket(pivot_z: float = 0.0) -> cq.Workplane:
+    """One hinge's ears, stop face and bar as a single body."""
+    parts = _bracket_parts(pivot_z)
+    body = parts[0]
+    for part in parts[1:]:
+        body = body.union(part)
+    return body
+
+
+@functools.lru_cache(maxsize=None)
+def _segment_layout() -> Tuple[float, Tuple[Tuple[float, float], ...]]:
+    """Column height of a hinged segment, and (angle, pivot height) of each
+    of its hinges. Each pivot keeps the tree's rise and step. The first
+    pivot's height is a setting; it has to keep the whole hinge, including
+    the part buried in the wall, above the bottom face. The last leaves
+    room above it for its ears."""
+    box = _bracket().val().BoundingBox()
+    first = FIRST_PIVOT
+    if first + box.zmin < T.PEG_ROOT_MARGIN - 0.001:
+        raise ValueError(
+            f"hook_first_pivot_height {FIRST_PIVOT} puts the lowest hinge, which reaches "
+            f"{-box.zmin:.1f} below its pivot, within {first + box.zmin:.1f} mm of the "
+            f"segment's bottom face; peg_root_margin is {T.PEG_ROOT_MARGIN}")
+    height = first + (T.PEGS_PER_SEGMENT - 1) * T.RISE + box.zmax + T.PEG_ROOT_MARGIN
+    pivots = tuple((k * T.PEG_STEP, first + k * T.RISE) for k in range(T.PEGS_PER_SEGMENT))
+    return height, pivots
+
+
+def _on_tree(body: cq.Workplane, theta_deg: float, z: float) -> cq.Workplane:
+    """A body drawn for a hinge at angle 0 with its pivot at height 0, moved
+    to the hinge at (theta, z)."""
+    return body.translate((0, 0, z)).rotate((0, 0, 0), (0, 0, 1), theta_deg)
+
+
+def _arm_on_pivot(arm: cq.Workplane, angle_deg: float) -> cq.Workplane:
+    """The arm on a hinge at angle 0 with its pivot at height 0."""
+    pivot_x = T.COLUMN_DIAMETER / 2 + _pivot_from_wall()
+    return (arm.rotate((0, 0, 0), (1, 0, 0), 90)
+            .rotate((0, 0, 0), (0, 1, 0), -angle_deg)
+            .translate((pivot_x, 0, 0)))
+
+
+def _hinged_column() -> cq.Workplane:
+    """The repeating segment with a hinge in place of each fixed peg: the
+    same column, plug, socket and key as tree.py's segment."""
+    height, pivots = _segment_layout()
+    wall_r, core_r = T.COLUMN_DIAMETER / 2, T.CORE_DIAMETER / 2
+    advance = T._spiral_advance(T.PEGS_PER_SEGMENT, T.PEG_STEP)
+
+    body = cq.Workplane("XY").circle(wall_r).extrude(height)
+    body = body.union(T._plug(height, advance))
+    bracket = _bracket()
+    for theta, z in pivots:
+        body = body.union(_on_tree(bracket, theta, z))
+
+    total = height + T.PLUG_LENGTH
+    core = (cq.Workplane("XY").circle(core_r).extrude(height + 0.002)
+            .translate((0, 0, -0.001)))
+    plug_bore = (cq.Workplane("XY").circle(T.PLUG_BORE_DIAMETER / 2).extrude(total + 2)
+                 .translate((0, 0, -1)))
+    return body.cut(core).cut(plug_bore).cut(T._socket_cutter()).clean()
+
+
+def _near(a: cq.Workplane, b: cq.Workplane, margin: float = 3.0) -> bool:
+    """Whether two bodies' bounding boxes come within margin of each other:
+    a cheap test before an expensive one."""
+    p, q = a.val().BoundingBox(), b.val().BoundingBox()
+    return not (p.xmin > q.xmax + margin or q.xmin > p.xmax + margin
+                or p.ymin > q.ymax + margin or q.ymin > p.ymax + margin
+                or p.zmin > q.zmax + margin or q.zmin > p.zmax + margin)
+
+
+def _mouth_from_pivot() -> float:
+    """Where a hung bottle's mouth comes to rest, along the arm from the
+    pivot. An estimate until a bottle is tried on a print: its bore passes
+    over the hook, and its lip lands about where the ears' noses are."""
+    a = math.radians(T.PEG_ANGLE)
+    ear_r = BAR_DIAMETER / 2 + EAR_WALL
+    return ear_r * max(math.cos(a), math.sin(a))
+
+
+def _check_tree(pitch: float) -> None:
+    """Prove the hinges on the stacked tree, on solids, for every pair of
+    hinges close enough to matter: no arm, folded or down, runs into another
+    hinge or another arm, folded or down; and hung bottles keep the tree's
+    clearance from each other."""
+    _, pivots = _segment_layout()
+    per = T.PEGS_PER_SEGMENT
+    column = (cq.Workplane("XY").circle(T.COLUMN_DIAMETER / 2).extrude(1200)
+              .translate((0, 0, -600)))
+    bracket = _bracket().cut(column)
+    arm = _arm_at_pivot()
+    folded, down = _arm_on_pivot(arm, 90.0), _arm_on_pivot(arm, T.PEG_ANGLE)
+
+    def height(k: int) -> float:
+        return (k // per) * pitch + pivots[k % per][1]
+
+    # Every distinct (hinges apart, height apart) in the periodic stack.
+    reach = folded.val().BoundingBox().zmax - bracket.val().BoundingBox().zmin + 5.0
+    offsets = sorted({(n, round(height(i + n) - height(i), 3))
+                      for i in range(per) for n in range(1, 4 * per)
+                      if height(i + n) - height(i) < reach})
+    states = {"folded": folded, "lowered": down}
+    tightest = (math.inf, "")
+    for n, dz in offsets:
+        theta = n * T.PEG_STEP
+        upper = {name: _on_tree(body, theta, dz) for name, body in states.items()}
+        upper_bracket = _on_tree(bracket, theta, dz)
+        pairs = [(f"a {low} arm and the hinge {n} up", states[low], upper_bracket)
+                 for low in states]
+        pairs += [(f"a {up} arm {n} up and the hinge below it", upper[up], bracket)
+                  for up in states]
+        pairs += [(f"a {low} arm and a {up} arm {n} up", states[low], upper[up])
+                  for low in states for up in states]
+        pairs.append((f"a hinge and the hinge {n} up", bracket, upper_bracket))
+        for what, a, b in pairs:
+            if not _near(a, b):
+                continue
+            clash = T._overlap(a, b)
+            if clash > 0.5:
+                raise ValueError(f"hook tree: {what} ({dz:.1f} mm higher) overlap by "
+                                 f"{clash:.0f} mm^3")
+            if "arm and the hinge" in what or "hinge below" in what:
+                room = a.val().distance(b.val())
+                if room < tightest[0]:
+                    tightest = (room, f"{what}, {dz:.1f} mm higher")
+
+    # Bottles: the tree's own check, with each mouth where the hinge puts it.
+    a = math.radians(T.PEG_ANGLE)
+    mouth = _pivot_from_wall() / math.cos(a) + _mouth_from_pivot()   # along the arm's line from the wall
+    lip = (T.BOTTLE_NECK_DIAMETER / 2) * math.tan(a)                 # where tree.py puts it
+    out = (mouth - lip) * math.cos(a)
+    up = (mouth - lip) * math.sin(a) - _pivot_from_wall() * math.tan(a)
+    roots = [((k * T.PEG_STEP), height(k) + up) for k in range(3 * per)]
+    bottles = T._min_bottle_clearance(roots, T.COLUMN_DIAMETER / 2 + out, T.PEG_ANGLE,
+                                      T.BOTTLE_DROOP, T.BOTTLE_NECK_DIAMETER,
+                                      T.BOTTLE_BODY_DIAMETER, T.BOTTLE_SHOULDER,
+                                      T.BOTTLE_LENGTH)
+    if bottles < T.BOTTLE_CLEARANCE:
+        raise ValueError(f"hook tree: hung bottles would be {bottles:.1f} mm apart but "
+                         f"bottle_clearance is {T.BOTTLE_CLEARANCE}")
+
+    # A hung bottle against the other hinges, which stand out from the column.
+    bottle = (T._bottle_along_x(T.BOTTLE_NECK_DIAMETER, T.BOTTLE_BODY_DIAMETER,
+                                T.BOTTLE_SHOULDER, T.BOTTLE_LENGTH, 0.0)
+              .rotate((0, 0, 0), (0, 1, 0), T.BOTTLE_DROOP)
+              .rotate((0, 0, 0), (0, 1, 0), -T.PEG_ANGLE)
+              .translate((T.COLUMN_DIAMETER / 2 + mouth * math.cos(a), 0,
+                          mouth * math.sin(a) - _pivot_from_wall() * math.tan(a))))
+    for n, dz in offsets:
+        for sign in (1, -1):
+            other = _on_tree(bracket, sign * n * T.PEG_STEP, sign * dz)
+            if _near(bottle, other, 0.0):
+                clash = T._overlap(bottle, other)
+                if clash > 0.5:
+                    raise ValueError(f"hook tree: a hung bottle runs {clash:.0f} mm^3 into "
+                                     f"the hinge {sign * n} away ({sign * dz:.1f} mm)")
+    print(f"hook tree: checked {len(offsets)} hinge pairs with arms folded and lowered, "
+          f"nothing overlaps; the tightest is {tightest[0]:.1f} mm between {tightest[1]}; "
+          f"hung bottles clear every other hinge and are {bottles:.1f} mm apart at their closest "
+          f"(mouths {mouth:.1f} mm out along the arm from the wall)", file=sys.stderr)
+
+
+def build_hook_segment() -> cq.Workplane:
+    """The repeating segment with hinges for folding arms. Prints upright."""
+    _check_hinge(SNAP_INTERFERENCE, FINGER_THICKNESS)
+    T._check_joint(T.COLUMN_DIAMETER, T.CORE_DIAMETER)
+    height, pivots = _segment_layout()
+    print(f"hook segment: {height:.1f} mm of column plus {T.PLUG_LENGTH} mm plug, "
+          f"{len(pivots)} hinges, {height / len(pivots):.1f} mm per bottle; first pivot at "
+          f"{pivots[0][1]:.1f}", file=sys.stderr)
+    body = T._check_print(_hinged_column(), "hook segment")
+    T._check_stack(body, height, T.PEGS_PER_SEGMENT * T.PEG_STEP, "hook segment")
+    _check_tree(T._segment_pitch(height))
+    return body
+
+
+def build_hook_tree(folded: int) -> cq.Workplane:
+    """Preview, not a print: hinged segments stacked on the tree's base with
+    an arm on every hinge, all lowered or all folded. The parts are gathered,
+    not fused, so it builds quickly."""
+    height, pivots = _segment_layout()
+    pitch = T._segment_pitch(height)
+    advance = T.PEGS_PER_SEGMENT * T.PEG_STEP
+    z_first = T.BASE_FLOOR + T.BASE_BOSS_HEIGHT + T.SEAT_GAP
+    segment = _hinged_column()
+    arm = _arm_on_pivot(_arm_at_pivot(), 90.0 if folded else T.PEG_ANGLE)
+
+    shapes = [T.build_base().val()]
+    for j in range(T.TREE_SEGMENTS):
+        lift = z_first + j * pitch
+        shapes.append(segment.rotate((0, 0, 0), (0, 0, 1), j * advance)
+                      .translate((0, 0, lift)).val())
+        for theta, z in pivots:
+            shapes.append(_on_tree(arm, j * advance + theta, lift + z).val())
+    shapes.append(T.build_cap().translate((0, 0, z_first + T.TREE_SEGMENTS * pitch)).val())
+    tree = cq.Workplane("XY", obj=cq.Compound.makeCompound(shapes))
+    box = tree.val().BoundingBox()
+    print(f"hook tree: {box.zmax:.0f} mm tall, "
+          f"{max(box.xmax - box.xmin, box.ymax - box.ymin):.0f} mm across, "
+          f"{T.TREE_SEGMENTS * T.PEGS_PER_SEGMENT} arms "
+          f"{'folded' if folded else 'lowered'}", file=sys.stderr)
+    return tree
+
+
 STAGES = {
     "hook_arm": build_hook_arm,
     "hook_stub": build_hook_stub,
+    "hook_segment": build_hook_segment,
+    "hook_tree": functools.partial(build_hook_tree, 0),
+    "hook_tree_folded": functools.partial(build_hook_tree, 1),
 }
 
 PARAMS = {

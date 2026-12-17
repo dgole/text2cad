@@ -1,5 +1,5 @@
 {
-    "_comment": "All dimensions in mm. Homebrew bottle drying tree: identical hollow column segments stack into a pole, each carrying cruciform pegs placed on a phyllotaxis spiral (one peg per node, rotated by the golden angle, rising a fixed amount). Rinsed bottles hang neck-down on the pegs. The joint between segments is a tapered plug with a key rib that carries the spiral's rotation across the joint, so every segment is the same print. Water runs down the pegs' valleys through a drain slot into the hollow core and out into the base dish. PLA. Prints upright with no supports at a 45 degree peg angle.",
+    "_comment": "All dimensions in mm. Homebrew bottle drying tree: identical hollow column segments stack into a pole, each carrying cruciform pegs placed on a phyllotaxis spiral (one peg per node, rotated by the golden angle, rising a fixed amount). Rinsed bottles hang neck-down on the pegs. The joint between segments is a tapered plug with a key rib that carries the spiral's rotation across the joint, so every segment is the same print. Water runs down the pegs and the outside of the column into the base dish. PLA. Prints upright with no supports at a 45 degree peg angle.",
 
     "_bottle": "PLACEHOLDER spec-sheet numbers for a US 12 oz longneck with a crown finish. Measure a real bottle with calipers before the full segment print: length, body diameter, outside diameter of the lip, inside diameter of the mouth, and how far from the mouth the body reaches full diameter.",
     "bottle_length": 230.0,
@@ -15,7 +15,7 @@
 
     "_column_diameter": "Outside diameter of the segment column.",
     "column_diameter": 38.0,
-    "_core_diameter": "Through bore of the column: the drain, and later a shock cord.",
+    "_core_diameter": "Through bore of the column: saves plastic, and later takes a shock cord.",
     "core_diameter": 20.0,
 
     "_peg_length": "From the column's outer wall to the tip, measured along the peg's path including the upturned tip. Reaches past the neck into the shoulder so the bottle hangs from two points: its lip on the peg root and its inner shoulder on the tip.",
@@ -34,20 +34,16 @@
     "rise_per_peg": 12.0,
     "_pegs_per_segment": "Bottles per segment. Segment height is derived: this many rises plus the root footprint of the first and last peg.",
     "pegs_per_segment": 6,
-    "_peg_root_margin": "Wall left between a peg root (or its drain slot) and the segment's top or bottom face.",
+    "_peg_root_margin": "Wall left between a peg root and the segment's top or bottom face.",
     "peg_root_margin": 1.0,
-
-    "_drain_slot": "Opening through the column wall directly under each peg root, where the peg's bottom valley meets the wall, so water runs into the core instead of down the outside. Height 0 removes the slots and lets the segment be shorter.",
-    "drain_slot_width": 6.0,
-    "drain_slot_height": 6.0,
-    "_drain_slot_gap": "Wall left between the peg's underside and the top of its drain slot.",
-    "drain_slot_gap": 2.0,
+    "_first_peg_extra_room": "Extra column below the lowest peg's root, on top of peg_root_margin. The root runs on down inside the wall at the peg's angle and needs about 6 of this to stay above the bottom face. The rest is where a drain slot used to sit; it was kept when the slots were removed so that no height in the tree moved.",
+    "first_peg_extra_room": 8.0,
 
     "_joint": "A tapered plug on top of every segment seats in a matching tapered socket in the bottom of the next, like a lathe centre: it self-centres and takes up print slop, so a tall stack stands straight. The socket is cut deeper than the plug is long and nominally seats the plug joint_seat_gap before the shoulders meet, so the taper, not the shoulder, carries the fit.",
     "plug_length": 30.0,
     "plug_base_diameter": 25.5,
     "plug_tip_diameter": 19.5,
-    "_plug_bore_diameter": "Drain through the plug; continues the core across the joint.",
+    "_plug_bore_diameter": "Bore through the plug; continues the core across the joint.",
     "plug_bore_diameter": 12.0,
     "joint_seat_gap": 1.5,
     "socket_extra_depth": 3.0,
@@ -116,8 +112,10 @@
     "hook_bar_diameter": 5.0,
     "_hook_seat_clearance": "Radial clearance of the arm's seat around the bar. Rule of thumb until the tolerance coupons are measured.",
     "hook_seat_clearance": 0.2,
-    "_hook_side_clearance": "Per-side gap between the arm's root and the ears.",
-    "hook_side_clearance": 0.3,
+    "_hook_ear_gap_over_arm": "The gap between the ears is this much wider than the arm lying on its side (8.7 across its trimmed fin tips), so 9.3. Fixed since the first print: changing it means reprinting the stub.",
+    "hook_ear_gap_over_arm": 0.6,
+    "_hook_side_clearance": "Per-side gap between the hook and the ears. Changing it changes only the arm: the hook is made as wide as the gap less this each side, and anything wider than the arm goes on the hook's upper face as it lies on the bed. 0.3 on the first prints, which wobbled; 0 at the human's request.",
+    "hook_side_clearance": 0.0,
     "hook_ear_thickness": 4.0,
     "_hook_ear_wall": "Ear material around the bar.",
     "hook_ear_wall": 3.0,
@@ -141,6 +139,8 @@
     "_hook_stub_foot": "A flange under the stub to hold down with a thumb or a clamp while a bottle hangs on the arm.",
     "hook_stub_foot_diameter": 70.0,
     "hook_stub_foot_thickness": 3.0,
+    "_hook_first_pivot_height": "On the hinged segment: height of the lowest hinge's pivot above the segment's bottom face. The hinge reaches 24.4 below its pivot, counting the part buried in the wall. The rest is where a drain slot used to sit, kept so no height moved when the slots were removed.",
+    "hook_first_pivot_height": 30.45,
 
     "_coupon_height": "Column height of the one-peg test coupon. Two coupons stack on each other and continue the spiral by one step.",
     "coupon_height": 45.0,

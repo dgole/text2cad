@@ -20,14 +20,15 @@ centre: it self-centres, takes up print slop, and the socket is cut deeper
 than the plug so the taper, not the shoulder, carries the fit. A tall
 stack therefore stands straight instead of accumulating a wobble at every
 joint. The segment height is derived in code: the rises between pegs plus
-room for the first and last peg's root and drain slot inside the column.
+room for the first and last peg's root inside the column.
 
 **Pegs** are cruciform, turned 45 degrees so the cross is an X: the bottle
 rides on two fin edges, air gets past the neck through four valleys, and
-water runs down the bottom valley to the wall. A drain slot through the
-wall right under each root takes it into the hollow core; the core drains
-through the plug bores into the base dish, which has notches at the foot
-of its boss. At a 45 degree peg angle the underside prints without
+water runs down the bottom valley to the wall and on down the outside
+of the column into the base dish. There are no drain slots: they were
+removed (see History). The column is still hollow, which saves plastic
+and leaves room for a shock cord, and the base still has notches at the
+foot of its boss. At a 45 degree peg angle the underside prints without
 supports, so everything prints upright as exported.
 
 The end of each peg **turns up** like a coat hook, straight up from a
@@ -127,6 +128,26 @@ bending stress there on slices of the solid and refuses to build over
 so nothing done to one moves the other. The script as first printed is
 kept in `reference/hinge_hook_v1/`.
 
+**The hook on the tree (`hook_segment`, previews `hook_tree` and
+`hook_tree_folded`).** The same column, plug, socket and key as
+`segment`, with a hinge in place of each fixed peg and its pivot on the
+line the fixed peg's axis took. A hinge is 29 mm tall on the column
+(23.5 below its pivot, 5.5 above) against 15.6 for a peg root, so the
+segment is 96.9 mm of column (85.6 with fixed pegs) and stacks at
+98.4 mm. The tree is not a uniform spiral: pegs rise 12 mm within a
+segment and there is a longer step across each joint, so any check of
+one arm against another has to use the real stack, not n times the
+rise. Each `hook_segment` build does that on solids for every pair of
+hinges near enough to matter, with arms folded and lowered in every
+combination, and checks a hung bottle against the other hinges and the
+other bottles. As built: nothing overlaps; the tightest spot is 1.8 mm
+between a folded arm and the hinge five up across a joint; an arm
+leaning past vertical touches that hinge or the column at about 93.5
+degrees, which is its stop; bottles are 15.5 mm apart at their closest.
+Where a bottle's mouth rests
+on a hinge (taken as the ears' noses, 24 mm out along the arm) is an
+estimate until one is tried.
+
 **Open questions.** Bottle dimensions are spec-sheet placeholders. The
 upturned tip lifts the point the bottle rests on, so a bottle should hang
 a few degrees closer to the peg's angle than a straight peg would hold
@@ -154,8 +175,10 @@ distance from mouth to full body diameter) before the segment print.
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
 | `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
 | `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
-| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Use a brim. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
+| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Use a brim. The hook is 9.3 mm wide, the same as the gap between the ears: whether it goes in, turns, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
 | `hook_stub`    | Short column with pivot bar, ears and stop face (`hook.py`) | Identical to the first hinge stub printed; no need to reprint                                                                   |
+| `hook_segment` | The repeating segment with six hinges (`hook.py`)          | Not yet printed. Six arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
+| `hook_tree`, `hook_tree_folded` | Previews of the hinged tree, arms lowered or folded | Viewer only                                                                                                                 |
 | `tree`         | Preview of `tree_segments` segments on the base, not a print | Viewer only: the spiral runs continuously across joints                                                                      |
 | `tree_bottles` | The same with a bottle on every peg                        | Viewer only: packing and overall size                                                                                           |
 
@@ -289,3 +312,32 @@ CLI flags override config values for one-off tweaks.
   3.6 mm off the bottom of the 8 mm heel flat; the stop's push rises
   from 18 to 21 N because it acts higher. Arm only; the stub is still
   the one printed. Not yet printed.
+- 2026-12-16, seventh round: with the fixed hook arm on the printer, the
+  human asked for zero side clearance next, and to plan the hinge into
+  the tree. Clearance: `hook_side_clearance` is 0 and the hook 9.3 mm
+  wide; the gap between the ears is now set from the arm
+  (`hook_ear_gap_over_arm`) so the clearance setting only ever changes
+  the arm and the printed stub stays valid. The extra width is on the
+  hook's upper face as printed, so the arm sits 0.3 mm to one side of
+  the hinge's centre. Hyperextension: every stop on the column side
+  would sit where the arm starts from when it is put on, so the stop is
+  the column itself, as the human pointed out. Tree: a first check of
+  folded arms against hinges assumed a uniform 12 mm rise and reported
+  a clash with the hinge eight up; that was wrong, because of the longer
+  step across each joint, and the real stack has none. `hook_segment`
+  and the two previews added; the hinged tree is 863 mm tall lowered and
+  884 folded, against 880 for fixed pegs. Found on the way: the lowest
+  two drain slots per segment are blocked by the plug below, in the
+  fixed-peg segment too. Not yet printed.
+- 2026-12-16, eighth round: drain slots removed from the whole project
+  at the human's request: they were not doing anything in their current
+  form, and the lowest two per segment were blocked by the plug below
+  anyway. Only the slots went. Switching them off through the old
+  setting would also have shortened both segments, and that put the
+  buried peg roots and hinge braces below the bottom face, so the room
+  the slots used is kept as two plain settings (`first_peg_extra_room`,
+  `hook_first_pivot_height`). Every height, the stacking pitch, the
+  bottle spacing and the fold check came out the same as before. The
+  shorter segments are there to be had later, about 2 mm on the fixed
+  pegs and 5 mm on the hinged one, if the tightest fold gap (1.8 mm)
+  survives it.

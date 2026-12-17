@@ -9,8 +9,8 @@ Description:
     A tapered, keyed plug on top of each segment seats in the bottom of the
     next and carries the spiral's rotation across the joint, so one segment
     print repeated N times gives a continuous spiral. Water runs down the
-    valleys of the cruciform pegs, through a drain slot into the hollow core,
-    and out into the base dish.
+    valleys of the cruciform pegs and the outside of the column into the
+    base dish.
 
     Every printable stage prints upright on its bottom face with nothing
     below Z=0. At a 45 degree peg angle nothing needs supports.
@@ -65,11 +65,8 @@ PEG_UPTURN_ANGLE = CFG["peg_tip_upturn_angle_deg"]
 PEG_STEP = CFG["peg_angle_step_deg"]
 PEGS_PER_SEGMENT = CFG["pegs_per_segment"]
 PEG_ROOT_MARGIN = CFG["peg_root_margin"]
+FIRST_PEG_ROOM = CFG["first_peg_extra_room"]
 RISE = CFG["rise_per_peg"]
-
-DRAIN_WIDTH = CFG["drain_slot_width"]
-DRAIN_HEIGHT = CFG["drain_slot_height"]
-DRAIN_GAP = CFG["drain_slot_gap"]
 
 PLUG_LENGTH = CFG["plug_length"]
 PLUG_BASE_DIAMETER = CFG["plug_base_diameter"]
@@ -113,18 +110,15 @@ def _root_half_height(peg_width: float, peg_angle: float) -> float:
     return (peg_width / 2) / math.cos(math.radians(peg_angle))
 
 
-def _first_peg_height(peg_width: float, peg_angle: float, drain_height: float,
-                      drain_gap: float, margin: float) -> float:
-    """Height of the lowest peg axis at the outer wall, so its root and its
-    drain slot both clear the bottom face by the margin."""
-    half = _root_half_height(peg_width, peg_angle)
-    below_axis = half + (drain_gap + drain_height if drain_height > 0 else 0)
-    return below_axis + margin
+def _first_peg_height(peg_width: float, peg_angle: float, margin: float) -> float:
+    """Height of the lowest peg axis at the outer wall: its root, the extra
+    room the buried part of the root needs below it, and the margin."""
+    return _root_half_height(peg_width, peg_angle) + FIRST_PEG_ROOM + margin
 
 
 def _segment_height(pegs: int, rise: float, peg_width: float, peg_angle: float,
-                    drain_height: float, drain_gap: float, margin: float) -> float:
-    z0 = _first_peg_height(peg_width, peg_angle, drain_height, drain_gap, margin)
+                    margin: float) -> float:
+    z0 = _first_peg_height(peg_width, peg_angle, margin)
     return z0 + (pegs - 1) * rise + _root_half_height(peg_width, peg_angle) + margin
 
 
@@ -297,9 +291,8 @@ def _min_bottle_clearance(roots: Sequence[Tuple[float, float]], wall_r: float,
 
 def _check_bottles(pegs: int, rise: float, step: float, peg_angle: float,
                    peg_width: float, column_diameter: float, clearance: float) -> float:
-    z0 = _first_peg_height(peg_width, peg_angle, DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
-    height = _segment_height(pegs, rise, peg_width, peg_angle,
-                             DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
+    z0 = _first_peg_height(peg_width, peg_angle, PEG_ROOT_MARGIN)
+    height = _segment_height(pegs, rise, peg_width, peg_angle, PEG_ROOT_MARGIN)
     # Three segments see every neighbour relationship the periodic stack has.
     roots = _peg_layout(3, pegs, rise, z0, _segment_pitch(height), step)
     gap = _min_bottle_clearance(roots, column_diameter / 2, peg_angle, BOTTLE_DROOP,
@@ -363,7 +356,7 @@ def _cross_along_x(x0: float, x1: float, width: float, fin: float,
 def _peg_along_x(length: float, width: float, fin: float, start: float,
                  upturn_length: float, bend_deg: float) -> cq.Workplane:
     """Cruciform peg along +X from x=start (negative: buried in the wall),
-    an X in section so one valley faces straight down (the drain) and the
+    an X in section so one valley faces straight down (water runs along it) and the
     bottle rides on two fin edges. `length` is measured along the peg's
     path: the last upturn_length of it is the same cross bent bend_deg
     toward +Z. The X is symmetric about the plane it bends in, so the two
@@ -459,14 +452,8 @@ def _column_with_pegs(height: float, roots: Sequence[Tuple[float, float]],
     start = -(wall_r - (core_r - 1.0)) / math.cos(math.radians(peg_angle))
     peg = _peg_along_x(peg_length, peg_width, peg_fin, start, upturn_length,
                        PEG_UPTURN_ANGLE - peg_angle)
-    half = _root_half_height(peg_width, peg_angle)
     for theta, z in roots:
         body = body.union(_place_on_peg(peg, theta, z, wall_r, peg_angle))
-        if DRAIN_HEIGHT > 0:
-            top = z - half - DRAIN_GAP
-            slot = _radial_box(core_r - 1.0, wall_r + 1.0, DRAIN_WIDTH,
-                               top - DRAIN_HEIGHT, top, theta)
-            body = body.cut(slot)
 
     total = height + PLUG_LENGTH
     core = cq.Workplane("XY").circle(core_r).extrude(height + 0.002).translate((0, 0, -0.001))
@@ -540,9 +527,9 @@ def build_segment(
     _check_bottles(pegs_per_segment, rise_per_peg, peg_angle_step_deg, peg_angle_deg,
                    peg_width, column_diameter, bottle_clearance)
 
-    z0 = _first_peg_height(peg_width, peg_angle_deg, DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
+    z0 = _first_peg_height(peg_width, peg_angle_deg, PEG_ROOT_MARGIN)
     height = _segment_height(pegs_per_segment, rise_per_peg, peg_width, peg_angle_deg,
-                             DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
+                             PEG_ROOT_MARGIN)
     roots = _peg_layout(1, pegs_per_segment, rise_per_peg, z0, height, peg_angle_step_deg)
     print(f"segment: {height:.1f} mm of column plus {PLUG_LENGTH} mm plug, "
           f"{pegs_per_segment} pegs, {height / pegs_per_segment:.1f} mm per bottle",
@@ -573,7 +560,7 @@ def build_coupon(
     _check_joint(column_diameter, core_diameter)
     _check_peg(peg_width, peg_fin_thickness, BOTTLE_BORE_DIAMETER, peg_angle_deg,
                peg_length, peg_tip_upturn_length)
-    z0 = _first_peg_height(peg_width, peg_angle_deg, DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
+    z0 = _first_peg_height(peg_width, peg_angle_deg, PEG_ROOT_MARGIN)
     needed = z0 + _root_half_height(peg_width, peg_angle_deg) + PEG_ROOT_MARGIN
     if coupon_height < needed:
         raise ValueError(f"coupon_height {coupon_height} is below the {needed:.1f} the peg root needs")
@@ -641,8 +628,7 @@ def build_tree(with_bottles: int, tree_segments: int = TREE_SEGMENTS) -> cq.Work
     segment = build_segment()
     base = build_base()
     cap = build_cap()
-    height = _segment_height(PEGS_PER_SEGMENT, RISE, PEG_WIDTH, PEG_ANGLE,
-                             DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
+    height = _segment_height(PEGS_PER_SEGMENT, RISE, PEG_WIDTH, PEG_ANGLE, PEG_ROOT_MARGIN)
     pitch = _segment_pitch(height)
     advance = PEGS_PER_SEGMENT * PEG_STEP
     z_first = BASE_FLOOR + BASE_BOSS_HEIGHT + SEAT_GAP
@@ -654,7 +640,7 @@ def build_tree(with_bottles: int, tree_segments: int = TREE_SEGMENTS) -> cq.Work
     tree = tree.union(cap.translate((0, 0, z_first + tree_segments * pitch)))
 
     if with_bottles:
-        z0 = _first_peg_height(PEG_WIDTH, PEG_ANGLE, DRAIN_HEIGHT, DRAIN_GAP, PEG_ROOT_MARGIN)
+        z0 = _first_peg_height(PEG_WIDTH, PEG_ANGLE, PEG_ROOT_MARGIN)
         roots = _peg_layout(tree_segments, PEGS_PER_SEGMENT, RISE, z0, pitch, PEG_STEP)
         s0 = (BOTTLE_NECK_DIAMETER / 2) * math.tan(math.radians(PEG_ANGLE))
         bottle = _bottle_along_x(BOTTLE_NECK_DIAMETER, BOTTLE_BODY_DIAMETER,
