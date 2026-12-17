@@ -33,7 +33,7 @@
     "_rise_per_peg": "Height from one peg to the next. The clearance check reports the gap this leaves between bottles; 12 gives about 12 mm with the placeholder bottle.",
     "rise_per_peg": 12.0,
     "_pegs_per_segment": "Bottles per segment. Segment height is derived: this many rises plus the root footprint of the first and last peg.",
-    "pegs_per_segment": 6,
+    "pegs_per_segment": 8,
     "_peg_root_margin": "Wall left between a peg root and the segment's top or bottom face.",
     "peg_root_margin": 1.0,
     "_first_peg_extra_room": "Extra column below the lowest peg's root, on top of peg_root_margin. The root runs on down inside the wall at the peg's angle and needs about 6 of this to stay above the bottom face. The rest is where a drain slot used to sit; it was kept when the slots were removed so that no height in the tree moved.",
@@ -148,5 +148,5 @@
     "coupon_height": 45.0,
 
     "_tree_segments": "How many segments the assembled preview stages stack.",
-    "tree_segments": 8
+    "tree_segments": 6
 }

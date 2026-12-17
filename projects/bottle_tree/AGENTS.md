@@ -143,7 +143,7 @@ ears; under the stop face there is only the sloped brace it prints on.
 The segment is packed as short as that allows: the lowest hinge's stop
 face ends on the bottom face, with its brace cut off flat because it
 prints on the bed, and the highest hinge's ears end flush with the
-shoulder. That makes 86.4 mm of column, which is also the stacking
+shoulder. With eight hinges that makes 110.4 mm of column, which is also the stacking
 pitch. The tree is not a uniform spiral: hinges rise 12 mm within a
 segment and 26.4 mm across each joint. Closing that further means
 either letting the lowest arm's heel rest on the segment below or
@@ -166,7 +166,7 @@ upturned tip lifts the point the bottle rests on, so a bottle should hang
 a few degrees closer to the peg's angle than a straight peg would hold
 it; `bottle_hang_droop_deg` is still the unmeasured placeholder and the
 coupon is what measures it. The
-assembled 48-bottle preview is 880 mm tall and 450 mm across on a 240 mm
+assembled fixed-peg preview (six segments of eight, 48 bottles) is 844 mm tall and 450 mm across on a 240 mm
 dish, which is at the bed limit; if it feels tippy with bottles on, the
 base wants ballast or three printed legs. Stretch goals discussed and not
 built: a shock cord through the core (tent-pole storage), a lazy-susan
@@ -183,14 +183,14 @@ distance from mouth to full body diameter) before the segment print.
 | Stage          | What it produces                                          | What to check                                                                                                                   |
 |----------------|-----------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | `coupon`       | One peg on a 45 mm stub with the plug and socket           | **Print two first.** They stack with one spiral step between the pegs; the key only goes one way; **the joint closes with no gap all the way round** when pushed down by hand, and how hard that push is; no sideways rattle once seated; it comes apart again; a bottle threads over the upturned tip without forcing, slides down and hangs; note how far below the peg it droops |
-| `segment`      | The repeating segment, six pegs                            | Stacks on a coupon or another segment; six bottles hang clear of each other and of the next segment's bottles                    |
+| `segment`      | The repeating segment, eight pegs                          | Stacks on a coupon or another segment; eight bottles hang clear of each other and of the next segment's bottles                    |
 | `base`         | Drip dish with the first plug                              | Segment seats on it; water poured in the core comes out the notches; stability with a loaded stack                             |
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
 | `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
 | `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
-| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Use a brim. The hook is 9.3 mm wide, the same as the gap between the ears: whether it goes in, turns, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
+| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). Use a brim. The hook is 9.3 mm wide, the same as the gap between the ears: whether it goes in, turns, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
 | `hook_stub`    | Short column with pivot bar, ears and stop face (`hook.py`) | Identical to the first hinge stub printed; no need to reprint                                                                   |
-| `hook_segment` | The repeating segment with six hinges (`hook.py`)          | Not yet printed. The lowest hinge is flat on the bed, with no brace under it. Six arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
+| `hook_segment` | The repeating segment with eight hinges (`hook.py`)        | Not yet printed. The lowest hinge is flat on the bed, with no brace under it. Eight arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
 | `hook_tree`, `hook_tree_folded` | Previews of the hinged tree, arms lowered or folded | Viewer only                                                                                                                 |
 | `tree`         | Preview of `tree_segments` segments on the base, not a print | Viewer only: the spiral runs continuously across joints                                                                      |
 | `tree_bottles` | The same with a bottle on every peg                        | Viewer only: packing and overall size                                                                                           |
@@ -375,3 +375,17 @@ CLI flags override config values for one-off tweaks.
   are unchanged. The fixed-peg segment got the new joint and nothing
   else, so its tree is 12 mm shorter; its own spare room
   (`first_peg_extra_room`) was not touched. Not yet printed.
+- 2026-12-16, tenth round: `pegs_per_segment` 6 to 8 at the human's
+  request, to have fewer joints per bottle. Six was never special; the
+  key rib is placed from the count, so any number continues the spiral.
+  The hinged segment is 110.4 mm of column and prints 140.4 mm tall;
+  the fixed-peg one prints 181.9 mm tall. Height per bottle goes from
+  14.4 to 13.8 mm. The checks give the same numbers as at six: tightest
+  fold gap 2.2 mm, bottles 15.5 mm apart on hinges and 12.0 on fixed
+  pegs. `tree_segments` then went from 8 to 6, the human's choice, to
+  keep the tree at 48 bottles: the hinged tree is 739 mm tall with
+  arms lowered and 760 folded. Not yet printed.
+- 2026-12-16: the human reports that 100% infill is the key to printing
+  the arms. Recorded on the `hook_arm` stage. It fits the script: the
+  stress check on the hook's bridge measures solid slices, so sparse
+  infill would leave the real part weaker than the number it reports.
