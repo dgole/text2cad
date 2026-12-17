@@ -55,6 +55,63 @@ checked on every printable stage.
 Material: PLA. Peg root bending stress with a full wet bottle is about
 4 MPa at the 11 mm width; the column carries under 0.1 MPa.
 
+**Folding arms (experiment, `hinge.py`).** The tree stores badly because
+arms jut out in every direction. The experiment makes each arm a separate
+part on a hinge so it swings up against the column. Two ears on the
+column carry a stub axle each, facing each other. The arm's root has
+three prongs: a rigid centre tongue that runs back to a heel, and a
+spring blade either side of it with a closed hole near its free end.
+Pushed down between the ears, the stubs press the blades in toward the
+tongue until the holes reach them. Swung down, the heel lands on a flat
+stop face and a bottle's weight holds it there. The rule the design
+follows: **the spring flexes at right angles to the load.** The blades
+are thin side to side and deep top to bottom, so the bottle bends them
+the stiff way. The stubs are **reverse-tapered** (the human's idea):
+each is a cone, widest at its tip, and the holes widen inward to match,
+so a loaded blade sits hooked under the tip and would have to climb the
+cone against the load to come off. Hard to slide off matters more than
+easy to slide on. It is a cone all round, not a lip on one side, because
+the holes turn with the arm. The price is play: a hole has to pass the
+wide tip, so an unloaded arm is loose by the lip plus the clearance. The
+stubs are set off the pivot by that play, toward where the load bears,
+so the loaded arm still lands at the peg angle. A slice off the top of
+each tip is the ramp the blades' ends ride down on the way in; the
+script checks it is well round from where the load bears. The root
+prints wider than the gap between the ears by `hinge_side_preload` a
+side (negative clearance, also the human's idea), so seated blades stay
+sprung against the ears: no side play, and the spring pushes each blade
+out along its stub. The ears stand tall above the stubs so the ears
+press the blades in on the way down before the blade ends reach the
+stubs. The stubs are longer than the blades are thick: the extra pokes
+into the slot and bears on nothing, but it is further a blade has to
+travel to come off. The slot width is a number in config, set from the
+print in hand, not worked out from the stub length; the script's
+stiff-beam estimate says the blade ends reach the tongue before the
+holes clear the stubs, and it only reports that. The fork length is
+what a bottle needs, not what the strain limit would like. The arm
+prints
+lying down with its tip turned up, layers along the prongs. **Unsolved:** a sideways push on the arm's tip is carried by
+the blades against the ears, and an ear pressing on a blade presses it
+off its own stub. The current numbers are the brute-force answer (long
+stubs, thick blades, 1.9% strain to assemble); if the print still lets
+go, the next idea is a pair of fins on the stop block that sit in the
+slots when the arm is down, so the blades cannot move in while it is
+loaded and are free again when it is upright. `hinge.py` refuses to build unless the bending stress in the
+tongue, the blades and the solid root, measured on slices of the built
+solid under `hinge_design_tip_load_n`, stays under 10 MPa, and the stub
+stage proves the swing, the stop, the way in and that the seated arm is
+captive. Nothing in `tree.py` uses the hinge yet. Putting it there means
+re-running the bottle clearance (the pivot stands a bottle 14.5 mm
+further out) and checking folded arms against each other up the spiral.
+Known and left for a later round: the heel hangs 24 mm below the pivot
+when the arm is folded, because the pivot is 14 mm off the stop face;
+and the root is 19 mm wide, so a bottle's mouth stops at the front of
+the root, 30 mm out from the pivot, leaving 59 mm of arm inside the
+bottle. Also open: the play round the stubs (0.8 mm) that the lip costs;
+the idea on the table is a stub that leans toward where the load bears
+instead of a cone, a plain cylinder sheared over by the lip, which keeps
+the hook on the loaded side and cuts the play to the hole's clearance.
+
 **Open questions.** Bottle dimensions are spec-sheet placeholders. The
 upturned tip lifts the point the bottle rests on, so a bottle should hang
 a few degrees closer to the peg's angle than a straight peg would hold
@@ -80,6 +137,8 @@ distance from mouth to full body diameter) before the segment print.
 | `segment`      | The repeating segment, six pegs                            | Stacks on a coupon or another segment; six bottles hang clear of each other and of the next segment's bottles                    |
 | `base`         | Drip dish with the first plug                              | Segment seats on it; water poured in the core comes out the notches; stability with a loaded stack                             |
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
+| `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
+| `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
 | `tree`         | Preview of `tree_segments` segments on the base, not a print | Viewer only: the spiral runs continuously across joints                                                                      |
 | `tree_bottles` | The same with a bottle on every peg                        | Viewer only: packing and overall size                                                                                           |
 
@@ -113,3 +172,81 @@ CLI flags override config values for one-off tweaks.
   agreed with the formula to 0.01 mm on the shapes both cover.
   `peg_length` now means the length along the path including the tip.
   Not yet printed.
+- 2026-12-16: folding arms discussed and a hinge coupon built in
+  `hinge.py`. Choices made on the way: the bar is on the column and the
+  hook on the arm, because the arm prints flat and its profile is then in
+  the strong plane; the mouth is on the arm's underside so the load lands
+  on solid wall and never on the snap; the spring finger needed a relief
+  pocket behind it to be long enough to flex (1.1% strain); the pivot
+  stands 14 mm off the stop face because the arm starts 6 mm behind its
+  seat and its root is 7 mm tall. Not yet printed.
+- 2026-12-16, later: the hook coupon was printed. It worked, but a white
+  stress line showed on the arm's top face opposite the slit, and the
+  slit could be closed by hand. Cause: the relief for the spring finger
+  was cut up into the only bridge between arm and heel, leaving 2.5 mm,
+  about 30 MPa under a bottle. Only the finger had been checked. The
+  human also disliked the heel hanging below the ears when folded; that
+  is deferred so one thing changes per print. A separate pin was
+  discussed and rejected by the human as likely to fall apart. Replaced
+  with the three-prong root. A two-blade fork with the heel on the
+  blades' tails was built first and dropped before printing: the tails
+  swing in further than the holes and would have met each other before
+  the holes reached the stubs. The strength check on slices of the solid
+  was written first and run on the hook arm, where it reports the
+  30 MPa. Printed; see the next entry.
+- 2026-12-16, third round: the three-prong coupon was printed and let go
+  "at the drop of a hat" under a downward push on the tip. Its stubs stood
+  1.6 mm out with a 0.4 mm chamfer all round, leaving under 1 mm of square
+  pin in a 2 mm blade that took 10 N to press in. The human asked for one
+  more round of the same idea taken to its limit before rethinking it.
+  Now: stubs 6 mm across and 3 mm long, square-edged but for a ramp on
+  top; blades 3 mm thick on a 25 mm fork, 36 N each and 1.9% strain to
+  press in (the limit was raised from 1.5% to 2%); 2.4 mm of pin always
+  engaged; ears 5 mm. The wedge on the blade ends and the ramp on the
+  stubs are derived in code, so `hinge_fork_lead_in` left the config. A
+  rough estimate says a sideways push at the tip of about 1 N levered a
+  blade off the first print and about 4 N would do it now; that path is
+  not closed, see **Unsolved** above. Not yet printed.
+- 2026-12-16, fourth round: before printing the third, the human asked
+  for the pins to be reverse-tapered so that load pulls the blades toward
+  the ears: harder to slide off matters more than easier to slide on.
+  Built as cones 5.4 mm across at the tip and 4.2 mm at the ear (a
+  0.6 mm lip, about 11 degrees) with matching conical holes. 5.4 and not
+  6 because the wide end of the hole needs plastic under it. A one-sided
+  lip was considered and dropped: the hole turns with the arm, so only a
+  cone lets it fold. Play in the unloaded arm is 0.74 mm; the pins are
+  offset by that so the loaded arm sits at 45 degrees. On the solids, a
+  loaded blade pressed in runs into the cone, and the arm has to move
+  0.6 mm against the load before a blade can come off. The human then
+  spotted that the pins would not print without support: they print
+  sideways out of the ears, and a cone wider at its tip has an underside
+  whose first layers start in mid-air. The pins' undersides are now a
+  plain cylinder, with 45 degree flats up to the cone just below their
+  widest line; the lip is whole where the load bears. The stub stage
+  checks every layer of a pin for this. Printed; see the next entry.
+- 2026-12-16, fifth round: the reverse-taper coupon printed without
+  support and "works quite well". The human asked for two things: longer
+  pins, and a fork slightly wider than the gap between the ears' inner
+  walls so it is always sprung against them. First attempt overreached:
+  it held to "a pin no longer than the blade is thick" and the 2% strain
+  limit, so the blades went to 4 mm and the fork from 25 to 37 mm, which
+  left 47 mm of peg for a bottle. The human rejected it: the point of a
+  longer pin is that the blade has further to travel to come off, whether
+  or not the extra length sits inside the blade. Redone as asked: fork
+  25 mm and blades 3 mm as printed, pins 4 mm (were 3), and
+  `hinge_side_clearance` (0.3) replaced by `hinge_side_preload` (0.25).
+  Second attempt still widened the slots to 6.3 mm, and the root to
+  22.7 mm, because slot width was derived from the pin length; the human
+  rejected that too: the print in hand has room to spare and flexes more
+  than the script's stiff-beam estimate. Third attempt is the two
+  changes alone against the printed part: `hinge_slot_width` is now a
+  plain config number (4.65, was 4.10 derived) and the root is 19.3 mm,
+  1.1 wider than printed over the same 18.8 mm gap. Two things on the
+  stub follow from the longer pin and the preload: the slice on top of
+  each pin is 2.2 mm deep (was 1.1), since the blade's wedge covers no
+  more than before, and the ears' tops are 4.6 mm above the pins (were
+  3) so the ears press the blades in before the pins do. The strain
+  limit is raised to 3.5% and the tongue-contact estimate is a printed
+  note only. Lesson recorded: when the human asks for named changes,
+  change those against the last print and nothing else. Not yet
+  printed.

@@ -1,4 +1,36 @@
 {
+  "projects/bottle_tree/hinge.py::hinge_arm#bottle_tree_hinge_arm.stl": {
+    "area": 6033.287751043994,
+    "bbox_max": [
+      87.56842041015625,
+      9.649999618530273,
+      13.924264907836914
+    ],
+    "bbox_min": [
+      -24.14873695373535,
+      -9.649999618530273,
+      -2.445570730669357e-16
+    ],
+    "sha256": "5eb56a286dd2fcf1e46566d628d1732de151ac5ef08bc64243cb75c2d4891970",
+    "triangles": 5574,
+    "volume": 7766.400713491671
+  },
+  "projects/bottle_tree/hinge.py::hinge_stub#bottle_tree_hinge_stub.stl": {
+    "area": 16689.628850992533,
+    "bbox_max": [
+      39.20000076293945,
+      34.98912048339844,
+      38.0
+    ],
+    "bbox_min": [
+      -35.0,
+      -34.98912048339844,
+      0.0
+    ],
+    "sha256": "1fb79efd7896566378935670c1fad2780c85fc4e4b916498d3f837c6b40f5ef9",
+    "triangles": 3598,
+    "volume": 44876.208898847864
+  },
   "projects/bottle_tree/tree.py::base#bottle_tree_base.stl": {
     "area": 120619.41934488738,
     "bbox_max": [
