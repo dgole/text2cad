@@ -87,8 +87,18 @@ BASE_FLOOR = CFG["base_floor_thickness"]
 BASE_RIM_HEIGHT = CFG["base_rim_height"]
 BASE_RIM_WALL = CFG["base_rim_wall"]
 BASE_BOSS_HEIGHT = CFG["base_boss_height"]
-BASE_NOTCH_WIDTH = CFG["base_drain_notch_width"]
-BASE_NOTCH_HEIGHT = CFG["base_drain_notch_height"]
+BASE_RIB_STYLE = CFG["base_rib_style"]
+SUNFLOWER_SPIRALS = CFG["base_sunflower_spirals"]
+SUNFLOWER_RIB_THICKNESS = CFG["base_sunflower_rib_thickness"]
+SUNFLOWER_HUB_DIAMETER = CFG["base_sunflower_hub_diameter"]
+BASE_RIBS = CFG["base_rib_count"]
+BASE_RIB_THICKNESS = CFG["base_rib_thickness"]
+BASE_RIB_TOP_ROUNDNESS = CFG["base_rib_top_roundness"]
+BASE_RIB_BELOW_BOSS = CFG["base_rib_top_below_boss"]
+BASE_RIB_RIM_HEIGHT = CFG["base_rib_height_at_rim"]
+BASE_RIB_SLOT_WIDTH = CFG["base_rib_slot_width"]
+BASE_RIB_SLOT_HEIGHT = CFG["base_rib_slot_height"]
+BASE_RIB_SLOTS = CFG["base_rib_slot_positions"]
 
 CAP_DOME = CFG["cap_dome_height"]
 COUPON_HEIGHT = CFG["coupon_height"]
@@ -492,6 +502,25 @@ def _spiral_advance(pegs: int, step: float) -> float:
 # Column with pegs — shared by the coupon and the segment
 # ---------------------------------------------------------------------------
 
+def _core_cutter(z_bottom: float, z_top: float, core_r: float) -> cq.Workplane:
+    """The column's bore from z_bottom up to z_top, where a plug begins. The
+    plug's bore is narrower, and a flat step between the two would be a
+    ledge printed over thin air right under the plug's root, so the bore
+    narrows to it at 45 degrees instead."""
+    bore_r = PLUG_BORE_DIAMETER / 2
+    cone = core_r - bore_r
+    if cone <= 0:
+        return (cq.Workplane("XY").circle(core_r).extrude(z_top - z_bottom)
+                .translate((0, 0, z_bottom)))
+    straight = z_top - cone - z_bottom
+    if straight < 1.0:
+        raise ValueError(
+            f"the bore needs {cone:.1f} mm to narrow from {2 * core_r} to the plug's "
+            f"{PLUG_BORE_DIAMETER} at 45 degrees, and there is only {z_top - z_bottom:.1f}")
+    return (cq.Workplane("XY").circle(core_r).extrude(straight).translate((0, 0, z_bottom))
+            .union(_frustum(core_r, bore_r, cone, z_top - cone)))
+
+
 def _column_with_pegs(height: float, roots: Sequence[Tuple[float, float]],
                       column_diameter: float, core_diameter: float,
                       peg_length: float, peg_width: float, peg_fin: float,
@@ -512,7 +541,7 @@ def _column_with_pegs(height: float, roots: Sequence[Tuple[float, float]],
         body = body.union(_place_on_peg(peg, theta, z, wall_r, peg_angle))
 
     total = height + PLUG_LENGTH
-    core = cq.Workplane("XY").circle(core_r).extrude(height + 0.002).translate((0, 0, -0.001))
+    core = _core_cutter(-0.001, height, core_r)
     plug_bore = cq.Workplane("XY").circle(PLUG_BORE_DIAMETER / 2).extrude(total + 2).translate((0, 0, -1))
     body = body.cut(core).cut(plug_bore)
     body = body.cut(_socket_cutter())
@@ -635,14 +664,213 @@ def build_coupon(
     return body
 
 
+def _rib_height(r: float, boss_r: float, pool_r: float) -> float:
+    """Height of a tray rib's crown above the floor, at radius r: just under
+    the boss's top where it starts, tapering to the rim."""
+    h_boss = BASE_BOSS_HEIGHT - BASE_RIB_BELOW_BOSS
+    return h_boss + (BASE_RIB_RIM_HEIGHT - h_boss) * (r - boss_r) / (pool_r - boss_r)
+
+
+def _rib_section(x: float, y: float, direction: float, top: float,
+                 thickness: float) -> cq.Wire:
+    """Upright cross-section of a tray rib at (x, y), for a rib running along
+    `direction` (radians): its foot just inside the floor, its crown at
+    height `top`, and its two top corners rounded."""
+    if not 0 <= BASE_RIB_TOP_ROUNDNESS <= 1:
+        raise ValueError(f"base_rib_top_roundness {BASE_RIB_TOP_ROUNDNESS} must be "
+                         "between 0 (square) and 1 (full half-round)")
+    half = thickness / 2
+    rho = half * BASE_RIB_TOP_ROUNDNESS
+    nx, ny = -math.sin(direction), math.cos(direction)
+    foot = BASE_FLOOR - 0.5
+
+    def at(s: float, z: float) -> cq.Vector:
+        return cq.Vector(x + s * nx, y + s * ny, z)
+
+    flat = half - rho                      # half-width of what is left flat on top
+    mid = rho * (1 - math.sqrt(0.5))       # a corner arc's midpoint, in from the corner
+    edges = [cq.Edge.makeLine(at(-half, foot), at(half, foot)),
+             cq.Edge.makeLine(at(half, foot), at(half, top - rho))]
+    if rho > 1e-6:
+        edges.append(cq.Edge.makeThreePointArc(at(half, top - rho), at(half - mid, top - mid),
+                                               at(flat, top)))
+    if flat > 1e-6:
+        edges.append(cq.Edge.makeLine(at(flat, top), at(-flat, top)))
+    if rho > 1e-6:
+        edges.append(cq.Edge.makeThreePointArc(at(-flat, top), at(-half + mid, top - mid),
+                                               at(-half, top - rho)))
+    edges.append(cq.Edge.makeLine(at(-half, top - rho), at(-half, foot)))
+    return cq.Wire.assembleEdges(edges)
+
+
+def _rib_along(stations: Sequence[Tuple[float, float, float]], boss_r: float,
+               pool_r: float, thickness: float) -> cq.Workplane:
+    """One tray rib, whatever its path: a skin through upright sections at
+    the given (x, y, direction) stations. Every rib on the tray is made
+    here, so its section, its rounded top and its taper are set in one
+    place. The skin runs straight from each section to the next. A smooth
+    skin looks the same at this spacing, but crossing smooth-skinned ribs
+    fused into a valid solid at some thicknesses and not at others."""
+    wires = [_rib_section(x, y, d, BASE_FLOOR + _rib_height(math.hypot(x, y), boss_r, pool_r),
+                          thickness)
+             for x, y, d in stations]
+    rib = cq.Solid.makeLoft(wires, True)
+    if not rib.isValid():
+        raise ValueError("base: a tray rib did not build as a valid solid")
+    return cq.Workplane("XY", obj=rib)
+
+
+def _base_rib(boss_r: float, pool_r: float) -> cq.Workplane:
+    """One rib along +X on the tray floor, from the boss to the rim wall:
+    tall at the boss, tapering outward, with slots at floor level so water
+    can pass from one bay to the next."""
+    h_boss = BASE_BOSS_HEIGHT - BASE_RIB_BELOW_BOSS
+    h_rim = BASE_RIB_RIM_HEIGHT
+    if not 0 < h_rim <= min(h_boss, BASE_RIM_HEIGHT):
+        raise ValueError(
+            f"base_rib_height_at_rim {h_rim} must be above 0 and no more than the rib's "
+            f"height at the boss ({h_boss}) or base_rim_height ({BASE_RIM_HEIGHT})")
+
+    def height(r: float) -> float:
+        return _rib_height(r, boss_r, pool_r)
+
+    rib = _rib_along([(boss_r - 1.0, 0.0, 0.0), (pool_r + 0.5, 0.0, 0.0)], boss_r, pool_r,
+                     BASE_RIB_THICKNESS)
+    half = BASE_RIB_SLOT_WIDTH / 2
+    for centre in BASE_RIB_SLOTS:
+        if centre - half < boss_r + 1.0 or centre + half > pool_r - 1.0:
+            raise ValueError(
+                f"a rib slot centred {centre} from the axis runs off the rib, which spans "
+                f"{boss_r} to {pool_r}")
+        above = height(centre + half) - BASE_RIB_SLOT_HEIGHT
+        if above < 2.0:
+            raise ValueError(
+                f"the rib is {height(centre + half):.1f} mm tall over the slot at {centre}, "
+                f"leaving {above:.1f} mm above a {BASE_RIB_SLOT_HEIGHT} mm slot; needs 2")
+        rib = rib.cut(_radial_box(centre - half, centre + half, BASE_RIB_THICKNESS + 2,
+                                  BASE_FLOOR, BASE_FLOOR + BASE_RIB_SLOT_HEIGHT, 0.0))
+    return rib
+
+
+HUB_PROUD = 0.4   # the sunflower hub's top stands this far above the ribs' crowns
+SPIRAL_STATIONS = 32   # sections along each spiral rib; straight runs between them
+
+
+def _sunflower_ribs(boss_r: float, pool_r: float) -> List[cq.Workplane]:
+    """Two sets of logarithmic spiral ribs on the tray floor, crossing at
+    right angles. Put a point every peg_angle_step_deg round the axis, each
+    a fixed ratio further out than the last: that is the trunk's spiral of
+    arms flattened onto the tray. Joining every a-th point gives one set of
+    spirals and every b-th the other; for neighbouring Fibonacci numbers
+    they turn opposite ways, and the ratio is chosen so they cross square.
+    Each stretch of rib between two crossings gets a slot at floor level.
+    Returns the solid hub the spirals start from, then the spirals."""
+    a, b = SUNFLOWER_SPIRALS
+    hub_r = SUNFLOWER_HUB_DIAMETER / 2
+    if hub_r < boss_r + 5.0:
+        raise ValueError(f"base_sunflower_hub_diameter {SUNFLOWER_HUB_DIAMETER} has to be at "
+                         f"least 10 more than the column's {2 * boss_r}")
+
+    def turn(n: int) -> float:
+        return math.radians((n * PEG_STEP + 180.0) % 360.0 - 180.0)
+
+    if turn(a) * turn(b) >= 0:
+        raise ValueError(
+            f"base_sunflower_spirals {a} and {b} turn the same way at a peg step of "
+            f"{PEG_STEP}; use neighbouring Fibonacci numbers such as 8 and 13")
+    growth = math.sqrt(-turn(a) * turn(b) / (a * b))   # ln(radius ratio) point to point
+    t = SUNFLOWER_RIB_THICKNESS
+    # The spirals are built from well inside the boss to past the rim and
+    # then trimmed to the hub and the rim. Ends that stop where spirals
+    # cross, or that only graze a surface, leave an invalid solid.
+    u_in, u_out = math.log((boss_r - 4.0) / boss_r), math.log((pool_r + 6.0) / boss_r)
+    u_hub, u_pool = math.log(hub_r / boss_r), math.log(pool_r / boss_r)
+
+    walls = []
+    slots = []
+    for count in (a, b):
+        k = turn(count) / (count * growth)   # radians turned per unit of ln(radius)
+        lean = math.atan(k)
+        step = count * growth
+        for j in range(count):
+            theta0 = math.radians(j * PEG_STEP) - k * j * growth
+
+            def at(u: float, theta0: float = theta0) -> Tuple[float, float, float]:
+                """Point on this spiral and the direction it runs there."""
+                r, th = boss_r * math.exp(u), theta0 + k * u
+                return r * math.cos(th), r * math.sin(th), th + lean
+
+            walls.append(_rib_along(
+                [at(u_in + (u_out - u_in) * i / (SPIRAL_STATIONS - 1))
+                 for i in range(SPIRAL_STATIONS)], boss_r, pool_r, t).val())
+
+            # Crossings along this spiral are `step` apart in u, starting at
+            # its own point j; a slot goes halfway along each stretch, the
+            # two end stretches included.
+            first = j * growth - math.floor(j * growth / step) * step
+            nodes = [u_hub] + [first + i * step for i in range(int(u_pool / step) + 2)
+                               if u_hub < first + i * step < u_pool] + [u_pool]
+            for lo, hi in zip(nodes, nodes[1:]):
+                u = (lo + hi) / 2
+                r = boss_r * math.exp(u)
+                stretch = r * math.sqrt(1 + k * k) * (hi - lo)
+                width = min(BASE_RIB_SLOT_WIDTH, 0.4 * (stretch - t))
+                if width < 1.5:
+                    continue
+                x, y, along = at(u)
+                slots.append(cq.Workplane("XY")
+                             .box(width, t + 2.0, BASE_RIB_SLOT_HEIGHT, centered=(True, True, False))
+                             .rotate((0, 0, 0), (0, 0, 1), math.degrees(along))
+                             .translate((x, y, BASE_FLOOR)).val())
+
+    # All the spirals are fused in one operation. Adding them one at a time
+    # came out invalid or empty as often as not.
+    ribs = cq.Workplane("XY", obj=walls[0].fuse(*walls[1:]))
+
+    def sound(stage: str) -> None:
+        if len(ribs.solids().vals()) != 1 or not ribs.val().isValid():
+            raise ValueError(f"base: the spiral ribs are not one valid solid after {stage}")
+
+    sound("joining the spirals")
+    ribs = ribs.intersect(cq.Workplane("XY").circle(pool_r + BASE_RIM_WALL - 0.5)
+                          .circle(hub_r - 0.8).extrude(BASE_FLOOR + BASE_BOSS_HEIGHT + 1.0))
+    sound("trimming them to the hub and the rim")
+    ribs = ribs.cut(cq.Workplane("XY", obj=cq.Compound.makeCompound(slots)))
+    sound("cutting the slots")
+
+    # The hub stands a little proud of the ribs' crowns. Level with them, a
+    # rounded crown would only touch the hub's top along a line, and the
+    # join comes out wrong.
+    def top(r: float) -> float:
+        return BASE_FLOOR + _rib_height(r, boss_r, pool_r) + HUB_PROUD
+
+    hub = (cq.Workplane("XZ").polyline([
+        (boss_r - 2.0, BASE_FLOOR - 0.5), (hub_r, BASE_FLOOR - 0.5), (hub_r, top(hub_r)),
+        (boss_r - 2.0, top(boss_r - 2.0))]).close().revolve(360, (0, 0, 0), (0, 1, 0)))
+    return [hub, ribs]
+
+
+def _check_tray_drains(body: cq.Workplane, boss_r: float, pool_r: float) -> None:
+    """A thin sheet of water on the tray floor has to be one connected
+    piece: if the ribs cut it into several, some bay has no way out."""
+    water = (cq.Workplane("XY").circle(pool_r - 0.2).circle(boss_r + 0.2).extrude(1.0)
+             .translate((0, 0, BASE_FLOOR + 0.5)).cut(body))
+    # Pockets under 4 mm^2 are where a rib meets the boss or rim at a shallow
+    # angle; they are narrower than a bead of plastic and print shut.
+    pools = len([s for s in water.solids().vals() if s.Volume() > 4.0])
+    if pools != 1:
+        raise ValueError(f"base: the ribs shut water into {pools} separate bays; "
+                         "every bay needs a slot")
+
+
 def build_base(
     base_diameter: float = BASE_DIAMETER,
     base_rim_height: float = BASE_RIM_HEIGHT,
+    base_rib_style: str = BASE_RIB_STYLE,
     column_diameter: float = COLUMN_DIAMETER,
     core_diameter: float = CORE_DIAMETER,
 ) -> cq.Workplane:
-    """Drip dish with a central boss carrying the first plug. Notches at the
-    boss foot let the core drain into the dish."""
+    """Drip dish with a central boss carrying the first plug."""
     _check_joint(column_diameter, core_diameter)
     r = base_diameter / 2
     dish = cq.Workplane("XY").circle(r).extrude(BASE_FLOOR + base_rim_height)
@@ -658,16 +886,39 @@ def build_base(
     boss = (cq.Workplane("XY").circle(column_diameter / 2)
             .extrude(BASE_BOSS_HEIGHT).translate((0, 0, BASE_FLOOR)))
     body = dish.union(boss).union(_plug(boss_top, SLOT_ANGLE + 0.0))
+    bare = body
+    if base_rib_style == "sunflower":
+        ribs = _sunflower_ribs(column_diameter / 2, r - BASE_RIM_WALL)
+    elif base_rib_style == "spokes":
+        # The lowest peg or arm of the first segment points along angle 0;
+        # the ribs straddle it.
+        rib = _base_rib(column_diameter / 2, r - BASE_RIM_WALL)
+        ribs = [rib.rotate((0, 0, 0), (0, 0, 1), (k + 0.5) * 360.0 / BASE_RIBS)
+                for k in range(BASE_RIBS)]
+    else:
+        raise ValueError(f"base_rib_style {base_rib_style!r} is not spokes or sunflower")
+    for rib in ribs:
+        body = body.union(rib)
+    # A join can go wrong without an error: it has handed back the tray with
+    # no ribs, and a tray with its middle hollowed out, both "valid". So
+    # everything that went in has to be wholly inside what came out.
+    for name, piece in [("the tray", bare)] + [("a rib piece", rib) for rib in ribs]:
+        lost = piece.cut(body)
+        missing = lost.val().Volume() if lost.vals() else 0.0
+        if missing > 1.0:
+            raise ValueError(f"base: joining the ribs lost {missing:.0f} mm^3 of {name}; "
+                             "the join failed")
 
-    core = (cq.Workplane("XY").circle(core_diameter / 2)
-            .extrude(BASE_BOSS_HEIGHT + PLUG_LENGTH + 1).translate((0, 0, BASE_FLOOR)))
+    # The wide bore stops at the top of the boss. It used to run on up
+    # through the plug, which left the plug the whole tree stands on a
+    # shell 2.75 mm thick at its root and nothing at its tip.
+    core = _core_cutter(BASE_FLOOR, boss_top, core_diameter / 2)
     plug_bore = (cq.Workplane("XY").circle(PLUG_BORE_DIAMETER / 2)
                  .extrude(PLUG_LENGTH + 2).translate((0, 0, boss_top - 1)))
-    body = body.cut(core).cut(plug_bore)
-    for i in range(3):
-        notch = _radial_box(0.0, column_diameter / 2 + 1, BASE_NOTCH_WIDTH,
-                            BASE_FLOOR, BASE_FLOOR + BASE_NOTCH_HEIGHT, i * 120.0)
-        body = body.cut(notch)
+    body = body.cut(core).cut(plug_bore).clean()
+    if len(body.solids().vals()) != 1 or not body.val().isValid():
+        raise ValueError("base: the ribs did not fuse into one valid solid")
+    _check_tray_drains(body, column_diameter / 2, r - BASE_RIM_WALL)
     return _check_print(body, "base")
 
 
@@ -747,6 +998,7 @@ PARAMS = {
     "coupon_height": (COUPON_HEIGHT, "Column height of the test coupon"),
     "base_diameter": (BASE_DIAMETER, "Dish diameter"),
     "base_rim_height": (BASE_RIM_HEIGHT, "Dish rim height above the floor"),
+    "base_rib_style": (BASE_RIB_STYLE, "Tray floor ribs: spokes or sunflower", str),
     "tree_segments": (TREE_SEGMENTS, "Segments in the preview stack", int),
 }
 

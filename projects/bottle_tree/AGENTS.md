@@ -32,8 +32,7 @@ rides on two fin edges, air gets past the neck through four valleys, and
 water runs down the bottom valley to the wall and on down the outside
 of the column into the base dish. There are no drain slots: they were
 removed (see History). The column is still hollow, which saves plastic
-and leaves room for a shock cord, and the base still has notches at the
-foot of its boss. At a 45 degree peg angle the underside prints without
+and leaves room for a shock cord. At a 45 degree peg angle the underside prints without
 supports, so everything prints upright as exported.
 
 The end of each peg **turns up** like a coat hook, straight up from a
@@ -184,18 +183,97 @@ distance from mouth to full body diameter) before the segment print.
 |----------------|-----------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | `coupon`       | One peg on a 45 mm stub with the plug and socket           | **Print two first.** They stack with one spiral step between the pegs; the key only goes one way; **the joint closes with no gap all the way round** when pushed down by hand, and how hard that push is; no sideways rattle once seated; it comes apart again; a bottle threads over the upturned tip without forcing, slides down and hangs; note how far below the peg it droops |
 | `segment`      | The repeating segment, eight pegs                          | Stacks on a coupon or another segment; eight bottles hang clear of each other and of the next segment's bottles                    |
-| `base`         | Drip dish with the first plug                              | Segment seats on it; water poured in the core comes out the notches; stability with a loaded stack                             |
+| `base`         | Drip dish with the first plug and six floor ribs           | Segment seats on it with no gap, not held up by a rib; how much the tree sways from its foot when the top is pushed; water poured in one bay finds its way round through the slots and pours out; stability with a loaded stack                             |
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
 | `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
 | `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
-| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). Use a brim. The hook is 9.3 mm wide, the same as the gap between the ears: whether it goes in, turns, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
+| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). Use a brim. The hook is 9.2 mm wide, 46 layers, in the 9.3 mm gap between the ears: measure it; whether it goes in, turns without wobble, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
 | `hook_stub`    | Short column with pivot bar, ears and stop face (`hook.py`) | Identical to the first hinge stub printed; no need to reprint                                                                   |
 | `hook_segment` | The repeating segment with eight hinges (`hook.py`)        | Not yet printed. The lowest hinge is flat on the bed, with no brace under it. Eight arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
+| `hook_coupon`  | Design-review coupon: the bottom two hinges of a real segment with its real plug and socket (`hook.py`) | **Print two, with four `hook_arm`, at the Printing settings below.** Joint: closes with no gap all the way round when pushed by hand, how hard the push is, no sideways rattle, only goes on one way, comes apart again. Hinges: the lowest one is flat on the bed with no brace and printed clean; the bar bridged cleanly on both. Arms: click on, 9.2 mm hook in the 9.3 mm gap turns without wobble, lands solid at 45 degrees, folds to the column; no white line opposite the slit after hanging a bottle. Stacked: the arms either side of the joint fold and lower past each other. A real bottle: threads on, where its mouth rests, how it hangs |
 | `hook_tree`, `hook_tree_folded` | Previews of the hinged tree, arms lowered or folded | Viewer only                                                                                                                 |
 | `tree`         | Preview of `tree_segments` segments on the base, not a print | Viewer only: the spiral runs continuously across joints                                                                      |
 | `tree_bottles` | The same with a bottle on every peg                        | Viewer only: packing and overall size                                                                                           |
 
 Each stage exports to `output/bottle_tree_<stage>.stl`.
+
+## Printing
+
+Bambu X1C, 0.4 nozzle, 0.2 mm layers (`print_layer_height`; the arm's
+hook width is checked against it). Worked out on 2026-12-20 from the
+wall thicknesses in the design plus web reading; the loop counts are
+judgement, not test results. No supports on any part.
+
+| Part | Walls | Infill | Top / bottom | Brim | Why |
+|------|-------|--------|--------------|------|-----|
+| `hook_segment`, `hook_coupon` | 6 | 25% gyroid | 5 / 5 | none | Six loops make the plug, socket wall and hinge ears solid rings. No brim: the bottom face sets the joint's height. Bambu's "0.20mm Strength" preset is reported to be these numbers. Coupons must match segments or the joint test is of a different part |
+| `base` | 4 | 25% gyroid | 8 / 8 | none | 8 + 8 layers make the 3 mm floor solid. Bed 60 to 65 C on textured PEI, aux fan off or under 20%, clean plate, cool on the plate |
+| `hook_arm` | 4 | 100% | n/a | yes | The human's finding; the strength check assumes solid sections. Prints lying down |
+| `cap` | 3 | 15% | default | none | Carries nothing |
+
+For every part: Arachne wall generator (it is what prints the 0.8 mm
+crush ribs and the lattice ribs; look for the crush ribs in the sliced
+preview), seam aligned rather than random (keeps it off the plug's
+fitting surface), elephant foot compensation left on. Two or three
+segments per plate, not six.
+
+Material: PLA throughout is the plan. PETG has the best case for the
+arms (steady bending for hours, wet, touched by warm bottles), a
+moderate one for segments, weak for the base, none for the cap; the
+evidence is forum posts and vendor pages. In PLA, do not hang bottles
+hot from a dishwasher. A change of material needs one more coupon and
+arm test, because the fits were tuned in PLA.
+
+Hold the filament and these settings constant for every part: the
+arm's fit was tuned on parts printed this way, and it moved when the
+PLA brand and the wall count changed.
+
+**The full build:** 6 `hook_segment` (about 150 g each), 48 `hook_arm`
+plus a few spares (8 g each), 1 base, 1 `cap` (39 g). About 1.6 kg.
+
+**Order of operations**, nothing final until the step before it passes:
+
+1. Two `hook_coupon` and four `hook_arm`, the design review. Done
+   2026-12-21: joint good, arm too tight (see History).
+2. Arm fit: test arms at 9.0 and 8.8 mm hook width, in
+   `output/bottle_tree_hook_arm_9p0_preview.stl` and `..._8p8_...`, tried
+   on the same coupons. The human picks one; set `hook_side_clearance`
+   (0.15 for 9.0, 0.25 for 8.8), delete both previews, rebuild, snapshot.
+3. Stack the two coupons with four arms and hang four real bottles.
+4. One `hook_segment` with eight arms and eight bottles, stacked on a
+   coupon. This is the first real test of bottle spacing between close
+   neighbours (3, 5 and 8 arms apart).
+5. The other five segments in batches of two or three, not six: they
+   are 140 mm tall and one late failure would take the plate with it.
+   Arms in big batches, about 20 a plate, brim on.
+6. The base last; its design is settled while the segments print.
+
+The fixed-peg `coupon` and the `hook_stub` are the old test pieces and
+are not part of this.
+
+**Base, still to be decided (human, 2026-12-21).** Which base gets
+printed depends on how much time there is. Three candidates:
+- `base_rib_style` "spokes": six straight ribs, the default, builds in
+  seconds.
+- `base_rib_style` "sunflower": the lattice, a preview the human likes
+  and wants kept ("don't throw away the cool lattice base"). Before it
+  is printed, lower its hub under the lowest arm, which has 1.0 mm of
+  clearance.
+- A pragmatic weighted base, proposed and not built: a plain slab about
+  9 mm thick with sparse infill in place of the 3 mm floor and ribs
+  (stiffness goes with thickness cubed, so no ribs are needed and the
+  top is a flat tray); a cone foot where the boss meets the slab; a low
+  rim; the same plug; and pockets about 5 mm deep on the underside, in
+  a ring, for stick-on tire weights stuck to the pocket ceilings and
+  taped over. Underneath so lead never meets rinse water or hands. Room
+  for roughly 0.5 to 1 kg, against a 1.6 kg empty tree, which roughly
+  doubles the push at the top needed to tip it (an estimate). Waiting
+  on the human for one weight segment's length, width and thickness and
+  how many he wants to use. It would be a third `base_rib_style`, or
+  its own stage, alongside the other two.
+
+**Arm angle stays at 45 degrees** (human, 2026-12-21; the study is in
+History).
 
 ## Parameters
 
@@ -389,3 +467,130 @@ CLI flags override config values for one-off tweaks.
   the arms. Recorded on the `hook_arm` stage. It fits the script: the
   stress check on the hook's bridge measures solid slices, so sparse
   infill would leave the real part weaker than the number it reports.
+- 2026-12-16: the three drain notches at the foot of the base's boss
+  removed at the human's request. They let water out of the core, and
+  with the drain slots gone none gets in; they were cut into the boss
+  where it meets the floor, the most loaded spot on the tree. Other
+  base ideas discussed and not built: ribs from the boss across the
+  floor, a smaller dish with plug-in legs for a wider stance, three
+  feet, a pouring lip, ballast.
+- 2026-12-16: ribs added to the base at the human's request, across the
+  whole tray and bracing the boss. One set does both: six spokes from
+  the top of the boss to the rim wall, 11 mm tall at the boss (1 mm
+  under its top, so a rib that prints tall cannot hold the first
+  segment off the boss) tapering to 6 mm. They cannot be taller than
+  the boss because the first segment's lowest hinge is right above it;
+  a taller boss is the next step if this is not stiff enough. First
+  drawn stopping 5 mm short of the rim so water could get round; the
+  human asked for small slots through the ribs instead, so the ribs
+  reach the rim and each has three 6 x 2.5 mm slots at floor level: two
+  mid-rib and one near the rim, where water gathers when the tray is
+  tipped to pour. The ribs sit halfway between the angles the lowest
+  arms point at. That matters: a heel swings below its hinge, and with
+  a rib directly under the lowest arm the gap would be 1.4 mm; as built
+  it is 4.2 mm, the same as with no ribs. `hook_segment` now sweeps the
+  first segment's arms against the base on every build. Adds 11 cm^3 of
+  plastic. Not yet printed.
+- 2026-12-16: a second rib style for the tray, `base_rib_style`
+  "sunflower", built as a preview for the human to compare (the default
+  is still "spokes"): 8 spiral ribs one way and 13 the other, crossing
+  square, laid out from `peg_angle_step_deg`, so it is the trunk's
+  spiral flattened onto the tray. Every stretch of rib between two
+  crossings has a slot. The human then asked for rounded rib tops, done
+  in one place: every tray rib of either style is now made by
+  `_rib_along`, a skin through upright sections with rounded top
+  corners (`base_rib_top_roundness`, 1 for a full half-round).
+  The human also suggested a wider solid centre
+  (`base_sunflower_hub_diameter`), which removes the small deep cells
+  by the boss. Lessons from getting it to build: (1) filleting the
+  fused lattice's top edges crashes the kernel outright; do not try it.
+  (2) A boolean join can go wrong silently. It handed back the tray
+  with no ribs, and once a tray with the hub hollowed into a pit round
+  the boss, still "one valid solid" of about the right volume; the
+  human spotted that one in the viewer. `build_base` now requires
+  everything that went into the join to be wholly inside what came
+  out. The pit came from the hub's top being level with the ribs'
+  rounded crowns, which touch it only along a line; the hub now stands
+  0.4 mm proud. After any change here, look at the centre in a render. (3) Spirals that end where others cross leave an invalid
+  solid, so they are built from inside the boss to past the rim and
+  trimmed. (4) `_check_tray_drains` floods the floor and requires one
+  connected sheet of water, for both styles. The lattice base weighs
+  297 g against 232, takes about 40 s to build against 2, exports a
+  26 MB STL, and leaves 1.0 mm under the lowest arm's heel against 4.2.
+  Not chosen yet, not printed.
+- 2026-12-16, later: the human chose 1.6 mm ribs for the lattice
+  (`base_sunflower_rib_thickness`; the straight ribs keep 2.4). At 1.6
+  the spirals would not fuse. Tested on 2.4 and 1.6: with smooth-skinned
+  ribs, fusing one at a time or all at once, with or without a
+  tolerance, each worked at one thickness and failed at the other. With
+  straight runs between sections (a ruled skin) and all 21 fused in one
+  operation, it was valid at 1.2, 1.6, 2.0 and 2.4 with 24 and 32
+  sections. That is how every tray rib is built now, 32 sections per
+  spiral. The top's round is now `base_rib_top_roundness`, a fraction,
+  so it follows whichever thickness. Lattice base: 284 g, about 85 s to
+  build, 22 MB STL.
+- 2026-12-20: getting ready for final prints. Three faults found while
+  working out print settings, all fixed. (1) The base's plug was bored
+  to the column's 20 mm instead of the plug's 12: its wall was 2.75 mm
+  at the root and ran out 27.5 mm up a 30 mm plug, on the joint the
+  whole tree stands on, since the first base. It now has the same wall
+  as a segment's plug, 6.75 to 3.75 mm. (2) In every segment, coupon
+  and the base, the step from the 20 mm bore to the plug's 12 mm bore
+  was a flat 4 mm ledge printed over air right under the plug's root;
+  the bore now narrows at 45 degrees (`_core_cutter`). (3) The arm
+  prints on its side, so the hook's width is a height and comes out as
+  whole layers: the "zero clearance" 9.3 mm hook was 46.5 layers and
+  would have printed 9.2 or 9.4, and the first arm's 8.7 was 43.5.
+  `print_layer_height` is now in config and the arm refuses a width
+  that is not a whole number of layers. The human also asked for a
+  little clearance instead of zero: `hook_side_clearance` 0.05, a
+  9.2 mm hook (46 layers) in the unchanged 9.3 gap, so the printed stub
+  is still valid. The next size up is 0.15. A Printing section was
+  added above. Still open before final parts: the base's rib style is
+  not chosen (the sunflower lattice is a preview), the lattice's hub
+  leaves 1.0 mm under the lowest arm's heel, and the bottle dimensions
+  are placeholders. Not yet printed.
+- 2026-12-20, later: the human wants one design-review print of
+  coupons in final form at the recommended settings. Neither old
+  coupon was: `coupon` carries a fixed peg, and `hook_stub` has no
+  joint and predates the packed segment. Added `hook_coupon`, which is
+  `hook_segment`'s own code run with two hinges
+  (`hook_coupon_hinges`), so nothing on it is a stand-in: 38.4 mm of
+  column, 68.4 mm tall, 54 g solid. Two stack and carry the spiral on;
+  with four arms in every fold combination nothing overlaps and the
+  nearest pair is 4.5 mm apart. Not yet printed.
+- 2026-12-21: first print of two `hook_coupon` and `hook_arm` at the
+  Printing settings, in a different brand of PLA from the earlier
+  prints. **Joint: "feels really good"**, so the shoulder seat, 0.25 mm
+  plug clearance, 0.15 mm crush ribs and chamfered mouth stand as they
+  are. The ears printed cleanly. **Arm fit: far too tight**, forced in
+  with uncomfortable effort, though the model was no tighter than the
+  "zero clearance" arm that had been a good friction fit on the old
+  stub (both print 9.2 mm in a 9.3 mm gap). The human's cross-test: the
+  new arm goes into the old stub reasonably well, so the new ears are
+  the tight side. Likely why: six wall loops pack the 4 mm ears solid
+  and they print fat, and the new PLA may run rich; the old stub was
+  printed at ordinary settings. The human judged about 0.3 mm was
+  needed. The hook only moves in 0.2 mm steps, so test arms at 9.0 and
+  8.8 mm were built as previews to try on the same coupons; the
+  project's arm stays at 9.2 until one is picked. Lesson: 0.05 mm per
+  side on paper was never a real clearance, and a fit must be tuned on
+  parts printed with the final settings and filament.
+- 2026-12-21, later: the human hung a bottle, on the large side of what
+  the tree will hold, on a coupon arm (not one of the good-fitting
+  arms). It stops at the ears, as modelled, and feels completely sound;
+  no worry about the arm. He asked what limits a steeper arm angle,
+  since the bottle has a lot of leverage at 45 degrees. Studied in a
+  scratch sweep, nothing changed. 45 was chosen so fixed pegs printed
+  without support; folding arms print flat, so that reason is gone.
+  What steeper costs: (1) bottles hang closer to the trunk and crowd
+  each other, so the rise per arm has to grow: 14 mm at 55 degrees,
+  18 at 60, 20 at 65, against 12 now, which makes the tree about 850,
+  1040 and 1170 mm tall against 740; (2) the heel lands lower, so a
+  hinge needs 28, 33 and 40 mm below its pivot against 21, and the step
+  across a joint grows to 34, 39 and 46 mm from 26; (3) the hook is
+  drawn around 45: at 50 degrees the arm does not build as one solid
+  and from 60 the heel's flat is eaten by its round, so any change is
+  a new arm and a new coupon round. What it buys: leverage on the hinge
+  falls with the cosine, 19% less at 55, 29% at 60, 40% at 65, and the
+  loaded tree is narrower.

@@ -54,7 +54,9 @@ STOP_PROUD = CFG["hook_stop_face_proud"]
 BAR_DIAMETER = CFG["hook_bar_diameter"]
 SEAT_CLEARANCE = CFG["hook_seat_clearance"]
 SIDE_CLEARANCE = CFG["hook_side_clearance"]
+LAYER_HEIGHT = CFG["print_layer_height"]
 EAR_GAP_OVER_ARM = CFG["hook_ear_gap_over_arm"]
+COUPON_HINGES = CFG["hook_coupon_hinges"]
 EAR_THICKNESS = CFG["hook_ear_thickness"]
 EAR_WALL = CFG["hook_ear_wall"]
 FINGER_THICKNESS = CFG["hook_snap_finger_thickness"]
@@ -109,6 +111,17 @@ def _tang_thickness() -> float:
             f"hook_side_clearance {SIDE_CLEARANCE} makes the hook {width:.2f} wide, narrower "
             f"than the arm lying on its side ({_peg_thickness():.2f}); it would not reach the "
             f"bed. hook_ear_gap_over_arm is {EAR_GAP_OVER_ARM}")
+    # The arm prints lying on its side, so this width is its height on the
+    # bed and can only come out as a whole number of layers.
+    layers = width / LAYER_HEIGHT
+    if abs(layers - round(layers)) > 0.05:
+        below, above = math.floor(layers) * LAYER_HEIGHT, math.ceil(layers) * LAYER_HEIGHT
+        gap = _ear_gap()
+        raise ValueError(
+            f"hook_side_clearance {SIDE_CLEARANCE} makes the hook {width:.2f} wide, which is "
+            f"{layers:.2f} layers of {LAYER_HEIGHT}; it would print {below:.1f} or {above:.1f}. "
+            f"In the {gap:.2f} gap, the clearances that print as drawn are "
+            f"{(gap - above) / 2:.2f} and {(gap - below) / 2:.2f} per side")
     return width
 
 
@@ -529,16 +542,18 @@ def _bracket(pivot_z: float = 0.0) -> cq.Workplane:
 
 
 @functools.lru_cache(maxsize=None)
-def _segment_layout() -> Tuple[float, Tuple[Tuple[float, float], ...]]:
+def _segment_layout(hinges: int = 0) -> Tuple[float, Tuple[Tuple[float, float], ...]]:
     """Column height of a hinged segment, and (angle, pivot height) of each
-    of its hinges, packed as short as this hinge allows. Each pivot keeps
+    of its hinges, packed as short as this hinge allows. `hinges` is how
+    many it carries; 0 means the tree's pegs_per_segment. Each pivot keeps
     the tree's rise and step. The lowest hinge's stop face ends on the
     segment's bottom face: what a hinge has below that is only the sloped
     brace it prints on, and the lowest one prints on the bed instead (see
     _hinged_column). The highest hinge's ears end flush with the shoulder."""
+    count = hinges or T.PEGS_PER_SEGMENT
     first = -_block_bottom()
-    height = first + (T.PEGS_PER_SEGMENT - 1) * T.RISE + _bracket().val().BoundingBox().zmax
-    pivots = tuple((k * T.PEG_STEP, first + k * T.RISE) for k in range(T.PEGS_PER_SEGMENT))
+    height = first + (count - 1) * T.RISE + _bracket().val().BoundingBox().zmax
+    pivots = tuple((k * T.PEG_STEP, first + k * T.RISE) for k in range(count))
     return height, pivots
 
 
@@ -556,12 +571,13 @@ def _arm_on_pivot(arm: cq.Workplane, angle_deg: float) -> cq.Workplane:
             .translate((pivot_x, 0, 0)))
 
 
-def _hinged_column() -> cq.Workplane:
+def _hinged_column(hinges: int = 0) -> cq.Workplane:
     """The repeating segment with a hinge in place of each fixed peg: the
-    same column, plug, socket and key as tree.py's segment."""
-    height, pivots = _segment_layout()
+    same column, plug, socket and key as tree.py's segment. `hinges` as in
+    _segment_layout."""
+    height, pivots = _segment_layout(hinges)
     wall_r, core_r = T.COLUMN_DIAMETER / 2, T.CORE_DIAMETER / 2
-    advance = T._spiral_advance(T.PEGS_PER_SEGMENT, T.PEG_STEP)
+    advance = T._spiral_advance(len(pivots), T.PEG_STEP)
 
     body = cq.Workplane("XY").circle(wall_r).extrude(height)
     body = body.union(T._plug(height, advance))
@@ -573,8 +589,7 @@ def _hinged_column() -> cq.Workplane:
     body = body.cut(cq.Workplane("XY").circle(wall_r + 60).extrude(60).translate((0, 0, -60)))
 
     total = height + T.PLUG_LENGTH
-    core = (cq.Workplane("XY").circle(core_r).extrude(height + 0.002)
-            .translate((0, 0, -0.001)))
+    core = T._core_cutter(-0.001, height, core_r)
     plug_bore = (cq.Workplane("XY").circle(T.PLUG_BORE_DIAMETER / 2).extrude(total + 2)
                  .translate((0, 0, -1)))
     return body.cut(core).cut(plug_bore).cut(T._socket_cutter()).clean()
@@ -680,6 +695,35 @@ def _check_tree(pitch: float) -> None:
           f"(mouths {mouth:.1f} mm out along the arm from the wall)", file=sys.stderr)
 
 
+def _check_base() -> None:
+    """Swing an arm on each hinge of the first segment from lowered to
+    folded and prove it never touches the base. The heel swings lower than
+    the hinge itself, and the lowest hinge sits right on the base's boss."""
+    base = T.build_base()
+    top = base.val().BoundingBox().zmax
+    _, pivots = _segment_layout()
+    z_first = T.BASE_FLOOR + T.BASE_BOSS_HEIGHT
+    arm = _arm_at_pivot()
+    tightest = None
+    for theta, z in pivots:
+        for angle in range(int(T.PEG_ANGLE), 91, 5):
+            posed = _on_tree(_arm_on_pivot(arm, float(angle)), theta, z_first + z)
+            if posed.val().BoundingBox().zmin > top + 3.0:
+                continue
+            clash = T._overlap(posed, base)
+            if clash > 0.5:
+                raise ValueError(
+                    f"hook tree: the arm on the hinge {z:.1f} mm up the first segment "
+                    f"overlaps the base by {clash:.1f} mm^3 when raised to {angle} degrees")
+            room = posed.val().distance(base.val())
+            if tightest is None or room < tightest[0]:
+                tightest = (room, z, angle)
+    if tightest is not None:
+        print(f"hook tree: arms on the first segment swing clear of the base; the nearest is "
+              f"{tightest[0]:.1f} mm, on the hinge {tightest[1]:.1f} mm up at "
+              f"{tightest[2]} degrees", file=sys.stderr)
+
+
 def build_hook_segment() -> cq.Workplane:
     """The repeating segment with hinges for folding arms. Prints upright."""
     _check_hinge(SNAP_INTERFERENCE, FINGER_THICKNESS)
@@ -691,6 +735,30 @@ def build_hook_segment() -> cq.Workplane:
     body = T._check_print(_hinged_column(), "hook segment")
     T._check_stack(body, height, T.PEGS_PER_SEGMENT * T.PEG_STEP, "hook segment")
     _check_tree(T._segment_pitch(height))
+    _check_base()
+    return body
+
+
+def build_hook_coupon() -> cq.Workplane:
+    """Design-review coupon: a real hinged segment cut down to its lowest
+    hook_coupon_hinges hinges. Everything on it is the final part's own
+    geometry, made by the same code: the joint at both ends, the lowest
+    hinge flat on the bed, the next one on its brace. Print two; they
+    stack and carry the spiral on, so the arms either side of the joint
+    sit as they will on the tree."""
+    _check_hinge(SNAP_INTERFERENCE, FINGER_THICKNESS)
+    T._check_joint(T.COLUMN_DIAMETER, T.CORE_DIAMETER)
+    height, pivots = _segment_layout(COUPON_HINGES)
+    room = height - (T.CORE_DIAMETER - T.PLUG_BORE_DIAMETER) / 2 - T._socket_depth()
+    if room < 1.0:
+        raise ValueError(
+            f"hook_coupon_hinges {COUPON_HINGES} gives a column {height:.1f} mm tall, too "
+            f"short by {1.0 - room:.1f} mm for the socket below and the bore's taper above")
+    body = T._check_print(_hinged_column(COUPON_HINGES), "hook coupon")
+    T._check_stack(body, height, len(pivots) * T.PEG_STEP, "hook coupon")
+    print(f"hook coupon: {height:.1f} mm of column plus {T.PLUG_LENGTH} mm plug, "
+          f"{len(pivots)} hinges with pivots at "
+          f"{', '.join(f'{z:.1f}' for _, z in pivots)}", file=sys.stderr)
     return body
 
 
@@ -726,6 +794,7 @@ STAGES = {
     "hook_arm": build_hook_arm,
     "hook_stub": build_hook_stub,
     "hook_segment": build_hook_segment,
+    "hook_coupon": build_hook_coupon,
     "hook_tree": functools.partial(build_hook_tree, 0),
     "hook_tree_folded": functools.partial(build_hook_tree, 1),
 }
