@@ -184,13 +184,16 @@ distance from mouth to full body diameter) before the segment print.
 | `coupon`       | One peg on a 45 mm stub with the plug and socket           | **Print two first.** They stack with one spiral step between the pegs; the key only goes one way; **the joint closes with no gap all the way round** when pushed down by hand, and how hard that push is; no sideways rattle once seated; it comes apart again; a bottle threads over the upturned tip without forcing, slides down and hangs; note how far below the peg it droops |
 | `segment`      | The repeating segment, eight pegs                          | Stacks on a coupon or another segment; eight bottles hang clear of each other and of the next segment's bottles                    |
 | `base`         | Drip dish with the first plug and six floor ribs           | Segment seats on it with no gap, not held up by a rib; how much the tree sways from its foot when the top is pushed; water poured in one bay finds its way round through the slots and pours out; stability with a loaded stack                             |
+| `base_weighted` | Square slab base with the first plug and channels underneath for stick-on wheel weights | First pass, not printed. The channel ceilings bridged cleanly; a strip of weights drops into a channel and sits below the bottom face; segment seats with no gap; sway and stability against `base` |
+| `base_weighted_cover` | Glue-in cover strip for one weight channel; print 12, flat as exported | Drops into a channel mouth, centres itself, sits just below the bottom face; base does not rock on the covers |
+| `base_weighted_coupon` | Test piece for the weighted base: a 66 x 63 x 9 mm block of its slab with two real channels 50 mm long, and their two covers, in one file (three pieces) | **Print before `base_weighted`, at the base's settings, no brim.** The channel ceilings bridged without sagging into the channel; the 3 mm strip between the channels printed clean; a cover drops in, centres itself and sits just below the bottom face, not proud; a real weight fits the width and, stuck to the ceiling, leaves the cover free to seat; the block sits flat on a table with covers in |
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
 | `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
 | `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
-| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). Use a brim. The hook is 9.2 mm wide, 46 layers, in the 9.3 mm gap between the ears: measure it; whether it goes in, turns without wobble, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
+| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). **No brim** (it fills the valley between the fin tips and the hook's slit; see Printing). The hook is 8.8 mm wide, 44 layers, in the 9.3 mm gap between the ears (the human's pick from test prints, 2026-12-21): measure it; whether it goes in, turns without wobble, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
 | `hook_stub`    | Short column with pivot bar, ears and stop face (`hook.py`) | Identical to the first hinge stub printed; no need to reprint                                                                   |
-| `hook_segment` | The repeating segment with eight hinges (`hook.py`)        | Not yet printed. The lowest hinge is flat on the bed, with no brace under it. Eight arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
-| `hook_coupon`  | Design-review coupon: the bottom two hinges of a real segment with its real plug and socket (`hook.py`) | **Print two, with four `hook_arm`, at the Printing settings below.** Joint: closes with no gap all the way round when pushed by hand, how hard the push is, no sideways rattle, only goes on one way, comes apart again. Hinges: the lowest one is flat on the bed with no brace and printed clean; the bar bridged cleanly on both. Arms: click on, 9.2 mm hook in the 9.3 mm gap turns without wobble, lands solid at 45 degrees, folds to the column; no white line opposite the slit after hanging a bottle. Stacked: the arms either side of the joint fold and lower past each other. A real bottle: threads on, where its mouth rests, how it hangs |
+| `hook_segment` | The repeating segment with eight hinges (`hook.py`)        | **Print with an 8 mm brim, "Outer brim only"** (see Printing), and scrape the bottom edge flush before stacking. The lowest hinge grows from the bed at 45 degrees and touches it only along the column, so the part stands on the column's ring alone. Eight arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
+| `hook_coupon`  | Design-review coupon: the bottom two hinges of a real segment with its real plug and socket (`hook.py`) | **Print two, with four `hook_arm`, at the Printing settings below.** Joint: closes with no gap all the way round when pushed by hand, how hard the push is, no sideways rattle, only goes on one way, comes apart again. Hinges: the lowest one is flat on the bed with no brace and printed clean; the bar bridged cleanly on both. Arms: click on, 8.8 mm hook in the 9.3 mm gap turns without wobble, lands solid at 45 degrees, folds to the column; no white line opposite the slit after hanging a bottle. Stacked: the arms either side of the joint fold and lower past each other. A real bottle: threads on, where its mouth rests, how it hangs |
 | `hook_tree`, `hook_tree_folded` | Previews of the hinged tree, arms lowered or folded | Viewer only                                                                                                                 |
 | `tree`         | Preview of `tree_segments` segments on the base, not a print | Viewer only: the spiral runs continuously across joints                                                                      |
 | `tree_bottles` | The same with a bottle on every peg                        | Viewer only: packing and overall size                                                                                           |
@@ -206,9 +209,9 @@ judgement, not test results. No supports on any part.
 
 | Part | Walls | Infill | Top / bottom | Brim | Why |
 |------|-------|--------|--------------|------|-----|
-| `hook_segment`, `hook_coupon` | 6 | 25% gyroid | 5 / 5 | none | Six loops make the plug, socket wall and hinge ears solid rings. No brim: the bottom face sets the joint's height. Bambu's "0.20mm Strength" preset is reported to be these numbers. Coupons must match segments or the joint test is of a different part |
+| `hook_segment`, `hook_coupon` | 6 | 25% gyroid | 5 / 5 | segment: 8 mm, **outer only**; coupon: none | Six loops make the plug, socket wall and hinge ears solid rings. The segment stands on the column's ring alone (551 mm^2) and one came off the plate without a brim; "Outer brim only" keeps brim out of the socket's mouth, and the bottom edge is scraped flush afterwards because the joint seats on it. The coupons printed fine without. Bambu's "0.20mm Strength" preset is reported to be these numbers. Coupons must match segments or the joint test is of a different part |
 | `base` | 4 | 25% gyroid | 8 / 8 | none | 8 + 8 layers make the 3 mm floor solid. Bed 60 to 65 C on textured PEI, aux fan off or under 20%, clean plate, cool on the plate |
-| `hook_arm` | 4 | 100% | n/a | yes | The human's finding; the strength check assumes solid sections. Prints lying down |
+| `hook_arm` | 4 | 100% | n/a | **none** | The human's finding; the strength check assumes solid sections. Prints lying down. **No brim, ever:** see the note below |
 | `cap` | 3 | 15% | default | none | Carries nothing |
 
 For every part: Arachne wall generator (it is what prints the 0.8 mm
@@ -224,6 +227,17 @@ evidence is forum posts and vendor pages. In PLA, do not hang bottles
 hot from a dishwasher. A change of material needs one more coupon and
 arm test, because the fits were tuned in PLA.
 
+**No brim on the arms.** An arm touches the bed as a fork: the hook's
+flat face plus the two thin fin tips of the cross, with an open valley
+between them and the hook's slit and opening cut into its outline. A
+brim follows that outline, so it fills the valley, the slit and the
+opening and comes out as one sheet welded along both fin tips for the
+whole length, which cannot be peeled and changes the part. The human
+printed arms that way on this file's advice on 2026-12-21 and they were
+ruined; arms printed before that, without a brim, were fine. If an arm
+ever lifts, use a small painted brim ear at the tip only, never the
+automatic brim.
+
 Hold the filament and these settings constant for every part: the
 arm's fit was tuned on parts printed this way, and it moved when the
 PLA brand and the wall count changed.
@@ -235,17 +249,18 @@ plus a few spares (8 g each), 1 base, 1 `cap` (39 g). About 1.6 kg.
 
 1. Two `hook_coupon` and four `hook_arm`, the design review. Done
    2026-12-21: joint good, arm too tight (see History).
-2. Arm fit: test arms at 9.0 and 8.8 mm hook width, in
-   `output/bottle_tree_hook_arm_9p0_preview.stl` and `..._8p8_...`, tried
-   on the same coupons. The human picks one; set `hook_side_clearance`
-   (0.15 for 9.0, 0.25 for 8.8), delete both previews, rebuild, snapshot.
+2. Arm fit. Done 2026-12-21: arms at 9.2, 9.0 and 8.8 mm printed
+   without a brim; the human picked 8.8, now the project's arm
+   (`hook_side_clearance` 0.25). The test files are deleted.
 3. Stack the two coupons with four arms and hang four real bottles.
+   Done 2026-12-21: the human reports the 8.8 mm arms and the coupons
+   are fine with bottles on them.
 4. One `hook_segment` with eight arms and eight bottles, stacked on a
    coupon. This is the first real test of bottle spacing between close
    neighbours (3, 5 and 8 arms apart).
 5. The other five segments in batches of two or three, not six: they
    are 140 mm tall and one late failure would take the plate with it.
-   Arms in big batches, about 20 a plate, brim on.
+   Arms in big batches, about 20 a plate, no brim.
 6. The base last; its design is settled while the segments print.
 
 The fixed-peg `coupon` and the `hook_stub` are the old test pieces and
@@ -259,18 +274,35 @@ printed depends on how much time there is. Three candidates:
   and wants kept ("don't throw away the cool lattice base"). Before it
   is printed, lower its hub under the lowest arm, which has 1.0 mm of
   clearance.
-- A pragmatic weighted base, proposed and not built: a plain slab about
-  9 mm thick with sparse infill in place of the 3 mm floor and ribs
-  (stiffness goes with thickness cubed, so no ribs are needed and the
-  top is a flat tray); a cone foot where the boss meets the slab; a low
-  rim; the same plug; and pockets about 5 mm deep on the underside, in
-  a ring, for stick-on tire weights stuck to the pocket ceilings and
-  taped over. Underneath so lead never meets rinse water or hands. Room
-  for roughly 0.5 to 1 kg, against a 1.6 kg empty tree, which roughly
-  doubles the push at the top needed to tip it (an estimate). Waiting
-  on the human for one weight segment's length, width and thickness and
-  how many he wants to use. It would be a third `base_rib_style`, or
-  its own stage, alongside the other two.
+- `base_weighted`, its own stage: the pragmatic weighted base, a first
+  pass built 2026-12-21 and not yet reviewed by the human. A square
+  slab (the human's idea: it stores in a box, and a square as wide as
+  the round dish tips no sooner across its flats and later over its
+  corners) with a low rim, the same boss and plug with a cone foot, and
+  twelve channels on the underside for stick-on wheel weights, in four
+  fields of three round a solid middle, each field turned a quarter
+  turn. A channel takes a strip of any length, so only the weight's
+  width and thickness matter, and both are PLACEHOLDERS in config until
+  the human measures his (CKAuto 1/4 oz steel, 240 in a box; similar
+  weights are 19 mm wide and 3.2 to 4.1 mm thick, tape unknown). The
+  human wanted the weights shut away from anything near food. Printing
+  them into sealed cavities with a pause was offered and turned down as
+  too risky; he chose simple glued covers. Each channel has its own
+  cover strip (`base_weighted_cover`, print 12): the channel mouths are
+  chamfered at 45 degrees and the covers' edges match, so a cover drops
+  in, centres itself and stops 0.3 mm below the bottom face. One cover
+  per field in a shared recess was drawn first and dropped: it would
+  lift the lands between channels off the bed. The build seats every
+  cover in CAD. 1.73 m of channel, about 108 segments or 765 g if a
+  segment is 16 mm long (an estimate). Only 3.1 mm of slab is left above the channels;
+  a thicker weight will make the build refuse and the slab has to grow.
+  Checked in a scratch script, not in the build: a hinged segment seats
+  on its plug the same as on another segment, and the first segment's
+  arms swing clear by 4.2 mm, the same as the spokes base. The hinged
+  tree previews and `hook_segment`'s arm sweep still use `base`; if
+  this base is chosen they have to be pointed at it. Not in the
+  baseline yet. The channel ceilings are 20.5 mm bridges, printed
+  without support, and only 28% of the footprint touches the bed.
 
 **Arm angle stays at 45 degrees** (human, 2026-12-21; the study is in
 History).
@@ -594,3 +626,38 @@ CLI flags override config values for one-off tweaks.
   a new arm and a new coupon round. What it buys: leverage on the hinge
   falls with the cosine, 19% less at 55, 29% at 60, 40% at 65, and the
   loaded tree is narrower.
+- 2026-12-21, later still: the brim this file told the human to put on
+  the arms ruined them: it came out as a full sheet under the part,
+  fused along both fin tips and into the hook's slit and opening, and
+  could not be removed. The advice was wrong for this part and had
+  never been checked against its footprint (465 mm^2 of contact, a
+  fork shape, inside a 109 x 15 outline). Removed everywhere. It also
+  muddies the fit test: every arm printed in the new PLA had the brim,
+  so how much of the tightness was brim and how much was the ears is
+  not known. The cross-test still points at the ears, since the same
+  brimmed arm went into the old stub.
+- 2026-12-21, arm fit settled: the human printed the three test arms
+  without a brim and reported that the smallest, 8.8 mm, is the one to
+  use. `hook_side_clearance` is 0.25 (44 layers in the unchanged 9.3 mm
+  gap); the built arm is identical to the test file he printed. Only
+  the arm changed: segments and coupons already printed stay valid.
+  Bending stress at the hook's bridge is 9.5 MPa against the 10 limit
+  (was 9.0 at 9.2 mm). The same day a weighted square base was added as
+  stages `base_weighted`, `base_weighted_cover` and
+  `base_weighted_coupon`; see Printing.
+- 2026-12-21, first full segment: it came off the plate part-way up,
+  around the second hinge, and was lost. The coupons, which are its
+  bottom 38 mm, had printed twice. Measured afterwards: the segment
+  touches the bed on the column's ring only, 551 mm^2 inside a 38 mm
+  circle, for a part 140 mm tall with eight hinges overhanging at 45
+  degrees, each one a chance for the nozzle to clip a curled edge. This
+  file had said the lowest hinge sits flat on the bed and that a brim
+  would fill the gap between its ears; both wrong, its ears start above
+  the bed. The human did not want a coin flip on a three-hour print.
+  Five tear-off tabs round the foot were built into `hook_segment` and
+  taken out again the same day: the human asked why a brim was being
+  avoided, and with the ears off the bed there was no good reason. The
+  segment prints with an 8 mm brim set to "Outer brim only", which
+  about triples its hold and peels cleaner than fused tabs would. The
+  arms still take no brim; that reason was measured. Wash the plate
+  with dish soap. Not yet printed this way.

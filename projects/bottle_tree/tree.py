@@ -19,6 +19,9 @@ Usage:
     python tree.py coupon        # one peg on a short stub with the joint; print two
     python tree.py segment       # the repeating segment
     python tree.py base          # drip dish with the first plug
+    python tree.py base_weighted # square slab base with channels for wheel weights
+    python tree.py base_weighted_cover  # glue-in cover for one of its channels; print 12
+    python tree.py base_weighted_coupon # small test of two channels and their covers
     python tree.py cap           # closes the last socket
     python tree.py tree          # preview: segments stacked on the base (not a print)
     python tree.py tree_bottles  # the same with bottles hung on every peg
@@ -99,6 +102,22 @@ BASE_RIB_RIM_HEIGHT = CFG["base_rib_height_at_rim"]
 BASE_RIB_SLOT_WIDTH = CFG["base_rib_slot_width"]
 BASE_RIB_SLOT_HEIGHT = CFG["base_rib_slot_height"]
 BASE_RIB_SLOTS = CFG["base_rib_slot_positions"]
+
+WEIGHTED_SIDE = CFG["weighted_base_side"]
+WEIGHTED_CORNER = CFG["weighted_base_corner_radius"]
+WEIGHTED_SLAB = CFG["weighted_base_slab_thickness"]
+WEIGHTED_RIM_HEIGHT = CFG["weighted_base_rim_height"]
+WEIGHTED_FOOT = CFG["weighted_base_foot"]
+WEIGHT_WIDTH = CFG["weighted_base_weight_width"]
+WEIGHT_THICKNESS = CFG["weighted_base_weight_thickness"]
+WEIGHT_CHANNEL_CLEARANCE = CFG["weighted_base_channel_clearance"]
+WEIGHT_HEADROOM = CFG["weighted_base_weight_headroom"]
+WEIGHT_COVER = CFG["weighted_base_cover_thickness"]
+WEIGHT_COVER_SET_BACK = CFG["weighted_base_cover_set_back"]
+WEIGHT_CHANNELS = CFG["weighted_base_channels_per_field"]
+WEIGHT_COUPON_LENGTH = CFG["weighted_base_coupon_channel_length"]
+WEIGHT_LAND = CFG["weighted_base_land"]
+WEIGHT_EDGE_MARGIN = CFG["weighted_base_edge_margin"]
 
 CAP_DOME = CFG["cap_dome_height"]
 COUPON_HEIGHT = CFG["coupon_height"]
@@ -922,6 +941,200 @@ def build_base(
     return _check_print(body, "base")
 
 
+def _rounded_square(side: float, corner: float, height: float, z: float) -> cq.Workplane:
+    body = cq.Workplane("XY").rect(side, side).extrude(height)
+    if corner > 0.05:
+        body = body.edges("|Z").fillet(corner)
+    return body.translate((0, 0, z))
+
+
+def _tapered_block(length: float, width: float, height: float, grow: float,
+                   z: float) -> cq.Workplane:
+    """A block whose bottom face is `grow` bigger all round than its top
+    face: 45 degree sides when grow equals height."""
+    return (cq.Workplane("XY").rect(length + 2 * grow, width + 2 * grow)
+            .workplane(offset=height).rect(length, width).loft(combine=True)
+            .translate((0, 0, z)))
+
+
+def _weight_channel_size(side: float) -> Tuple[float, float, float]:
+    """One channel's length, width, and depth from the slab's bottom face."""
+    width = WEIGHT_WIDTH + WEIGHT_CHANNEL_CLEARANCE
+    depth = WEIGHT_COVER_SET_BACK + WEIGHT_COVER + WEIGHT_HEADROOM + WEIGHT_THICKNESS
+    field = WEIGHT_CHANNELS * width + (WEIGHT_CHANNELS - 1) * WEIGHT_LAND
+    usable = side - 2 * WEIGHT_EDGE_MARGIN
+    return usable - field - WEIGHT_LAND, width, depth
+
+
+def _weight_channel_places(side: float) -> List[Tuple[float, float, float]]:
+    """Centre and turn of every channel. One field of parallel channels
+    fills a corner and runs along an edge; the other three are the same
+    field turned a quarter turn each, which leaves a solid square in the
+    middle under the boss."""
+    length, width, _ = _weight_channel_size(side)
+    usable = side - 2 * WEIGHT_EDGE_MARGIN
+    places = []
+    for turn in range(4):
+        a = math.radians(90.0 * turn)
+        for k in range(WEIGHT_CHANNELS):
+            x = -usable / 2 + length / 2
+            y = -usable / 2 + width / 2 + k * (width + WEIGHT_LAND)
+            places.append((x * math.cos(a) - y * math.sin(a),
+                           x * math.sin(a) + y * math.cos(a), 90.0 * turn))
+    return places
+
+
+def _weight_channel_cutter(length: float, width: float, depth: float) -> cq.Workplane:
+    """One channel, centred on the origin and cut up from z=0: a plain slot
+    with its mouth chamfered at 45 degrees as the seat for a cover."""
+    seat = WEIGHT_COVER_SET_BACK + WEIGHT_COVER
+    # The mouth's taper carries on 0.5 mm below the bottom face so the cut
+    # leaves no skin there.
+    return (cq.Workplane("XY").box(length, width, depth + 0.5)
+            .translate((0, 0, depth / 2 - 0.25))
+            .union(_tapered_block(length, width, seat + 0.5, seat + 0.5, -0.5)))
+
+
+def _weight_channels(side: float) -> cq.Workplane:
+    """Cutter for the wheel-weight channels on the underside of the weighted
+    base: each a plain slot with its mouth chamfered at 45 degrees as the
+    seat for a cover."""
+    length, width, depth = _weight_channel_size(side)
+    usable = side - 2 * WEIGHT_EDGE_MARGIN
+    field = WEIGHT_CHANNELS * width + (WEIGHT_CHANNELS - 1) * WEIGHT_LAND
+    middle = usable - 2 * field - 2 * WEIGHT_LAND
+    seat = WEIGHT_COVER_SET_BACK + WEIGHT_COVER
+    ceiling = WEIGHTED_SLAB - depth
+    if ceiling < 3.0:
+        raise ValueError(
+            f"weighted base: channels {depth:.1f} mm deep (a {WEIGHT_THICKNESS} mm weight, "
+            f"{WEIGHT_HEADROOM} of headroom and a {WEIGHT_COVER} mm cover set back "
+            f"{WEIGHT_COVER_SET_BACK}) in a {WEIGHTED_SLAB} mm slab leave {ceiling:.1f} mm "
+            f"above them; 3 is the least")
+    if WEIGHT_LAND - 2 * seat < 2.0:
+        raise ValueError(
+            f"weighted base: the chamfered mouths take {seat:.1f} mm off each side of a "
+            f"{WEIGHT_LAND} mm land, leaving {WEIGHT_LAND - 2 * seat:.1f} on the bed; 2 is "
+            f"the least")
+    foot_d = COLUMN_DIAMETER + 2 * WEIGHTED_FOOT
+    if middle < foot_d:
+        raise ValueError(
+            f"weighted base: {WEIGHT_CHANNELS} channels per field leave a solid middle "
+            f"{middle:.1f} mm square, less than the boss's foot at {foot_d:.1f}")
+    channel = _weight_channel_cutter(length, width, depth)
+    cutter = None
+    for x, y, turn in _weight_channel_places(side):
+        piece = channel.rotate((0, 0, 0), (0, 0, 1), turn).translate((x, y, 0))
+        cutter = piece if cutter is None else cutter.union(piece)
+    return cutter
+
+
+def _weight_cover(side: float) -> cq.Workplane:
+    """One channel's cover, as it prints: outside face down on the bed, its
+    edges sloping in at 45 degrees to the width of the channel."""
+    length, width, _ = _weight_channel_size(side)
+    return _tapered_block(length, width, WEIGHT_COVER, WEIGHT_COVER, 0.0)
+
+
+def build_weighted_base_cover(weighted_base_side: float = WEIGHTED_SIDE) -> cq.Workplane:
+    """Cover strip for one weight channel of the weighted base. Print one
+    per channel, flat as exported; glue in."""
+    cover = _weight_cover(weighted_base_side)
+    bb = cover.val().BoundingBox()
+    print(f"weighted base cover: {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.1f} mm, "
+          f"{4 * WEIGHT_CHANNELS} needed", file=sys.stderr)
+    return _check_print(cover, "weighted base cover")
+
+
+def build_weighted_base_coupon() -> cq.Workplane:
+    """Test piece for the weighted base: a small block of its slab with two
+    real channels side by side, and their two covers beside it on the
+    plate. One file, three pieces."""
+    _, width, depth = _weight_channel_size(WEIGHTED_SIDE)
+    length = WEIGHT_COUPON_LENGTH
+    pitch = width + WEIGHT_LAND
+    block_x = length + 2 * WEIGHT_EDGE_MARGIN
+    block_y = 2 * width + WEIGHT_LAND + 2 * WEIGHT_EDGE_MARGIN
+    block = (cq.Workplane("XY").box(block_x, block_y, WEIGHTED_SLAB)
+             .translate((0, 0, WEIGHTED_SLAB / 2)))
+    channel = _weight_channel_cutter(length, width, depth)
+    cover = _tapered_block(length, width, WEIGHT_COVER, WEIGHT_COVER, 0.0)
+    for y in (-pitch / 2, pitch / 2):
+        block = block.cut(channel.translate((0, y, 0)))
+    if len(block.solids().vals()) != 1 or not block.val().isValid():
+        raise ValueError("weighted base coupon: the block is not a single valid solid")
+    for y in (-pitch / 2, pitch / 2):
+        if _overlap(block, cover.translate((0, y, WEIGHT_COVER_SET_BACK))) > 1.0:
+            raise ValueError("weighted base coupon: a cover does not fit its channel's mouth")
+        if _overlap(block, cover.translate((0, y, WEIGHT_COVER_SET_BACK + 0.3))) < 1.0:
+            raise ValueError("weighted base coupon: nothing stops a cover past its seat")
+    cover_y = width + 2 * WEIGHT_COVER
+    pieces = [block.val()]
+    for k in range(2):
+        pieces.append(cover.translate(
+            (0, block_y / 2 + 4.0 + cover_y / 2 + k * (cover_y + 4.0), 0)).val())
+    plate = cq.Workplane("XY").newObject([cq.Compound.makeCompound(pieces)])
+    bb = plate.val().BoundingBox()
+    print(f"weighted base coupon: block {block_x:.1f} x {block_y:.1f} x {WEIGHTED_SLAB} mm with "
+          f"two channels {length:.0f} long, plus two covers; {bb.xlen:.0f} x {bb.ylen:.0f} mm "
+          f"on the plate", file=sys.stderr)
+    return plate
+
+
+def build_weighted_base(
+    weighted_base_side: float = WEIGHTED_SIDE,
+    column_diameter: float = COLUMN_DIAMETER,
+    core_diameter: float = CORE_DIAMETER,
+) -> cq.Workplane:
+    """Square slab with a low rim, the first plug on a boss, and channels
+    underneath for stick-on wheel weights."""
+    _check_joint(column_diameter, core_diameter)
+    side = weighted_base_side
+    body = _rounded_square(side, WEIGHTED_CORNER, WEIGHTED_SLAB + WEIGHTED_RIM_HEIGHT, 0.0)
+    pool = _rounded_square(side - 2 * BASE_RIM_WALL, WEIGHTED_CORNER - BASE_RIM_WALL,
+                           WEIGHTED_RIM_HEIGHT + 1, WEIGHTED_SLAB)
+    body = body.cut(pool)
+    try:
+        body = body.faces(">Z").edges().fillet(min(1.0, BASE_RIM_WALL / 2 - 0.05))
+    except Exception:  # noqa: BLE001 - a fillet is cosmetic
+        pass
+
+    boss_r = column_diameter / 2
+    boss_top = WEIGHTED_SLAB + BASE_BOSS_HEIGHT
+    if WEIGHTED_FOOT >= BASE_BOSS_HEIGHT:
+        raise ValueError(f"weighted base: a foot {WEIGHTED_FOOT} mm high does not fit under "
+                         f"a boss {BASE_BOSS_HEIGHT} mm high")
+    boss = (cq.Workplane("XY").circle(boss_r).extrude(BASE_BOSS_HEIGHT)
+            .translate((0, 0, WEIGHTED_SLAB)))
+    foot = _frustum(boss_r + WEIGHTED_FOOT, boss_r, WEIGHTED_FOOT, WEIGHTED_SLAB)
+    body = body.union(boss).union(foot).union(_plug(boss_top, SLOT_ANGLE + 0.0))
+
+    channels = _weight_channels(side)
+    length, width, depth = _weight_channel_size(side)
+    core = _core_cutter(WEIGHTED_SLAB, boss_top, core_diameter / 2)
+    plug_bore = (cq.Workplane("XY").circle(PLUG_BORE_DIAMETER / 2)
+                 .extrude(PLUG_LENGTH + 2).translate((0, 0, boss_top - 1)))
+    body = body.cut(channels).cut(core).cut(plug_bore).clean()
+    # Every cover, dropped into its channel, has to stop on the chamfers
+    # with its outside face set back from the slab's bottom face.
+    cover = _weight_cover(side)
+    for x, y, turn in _weight_channel_places(side):
+        def seated(dz: float) -> cq.Workplane:
+            return (cover.rotate((0, 0, 0), (0, 0, 1), turn)
+                    .translate((x, y, WEIGHT_COVER_SET_BACK + dz)))
+        if _overlap(body, seated(0.0)) > 1.0:
+            raise ValueError("weighted base: a cover does not fit its channel's mouth")
+        if _overlap(body, seated(0.3)) < 1.0:
+            raise ValueError("weighted base: nothing stops a cover being pushed in past its seat")
+    count = 4 * WEIGHT_CHANNELS
+    room = depth - WEIGHT_COVER_SET_BACK - WEIGHT_COVER
+    print(f"weighted base: {side:.0f} mm square, {count} channels each {length:.1f} long and "
+          f"{width:.1f} wide ({count * length / 1000:.2f} m of strip), {room:.1f} mm between "
+          f"ceiling and cover for a {WEIGHT_THICKNESS} mm weight, "
+          f"{WEIGHTED_SLAB - depth:.1f} mm of slab above", file=sys.stderr)
+    return _check_print(body, "weighted base")
+
+
 def build_cap(
     column_diameter: float = COLUMN_DIAMETER,
     core_diameter: float = CORE_DIAMETER,
@@ -978,6 +1191,9 @@ STAGES = {
     "coupon": build_coupon,
     "segment": build_segment,
     "base": build_base,
+    "base_weighted": build_weighted_base,
+    "base_weighted_cover": build_weighted_base_cover,
+    "base_weighted_coupon": build_weighted_base_coupon,
     "cap": build_cap,
     "tree": functools.partial(build_tree, 0),
     "tree_bottles": functools.partial(build_tree, 1),
@@ -998,6 +1214,7 @@ PARAMS = {
     "coupon_height": (COUPON_HEIGHT, "Column height of the test coupon"),
     "base_diameter": (BASE_DIAMETER, "Dish diameter"),
     "base_rim_height": (BASE_RIM_HEIGHT, "Dish rim height above the floor"),
+    "weighted_base_side": (WEIGHTED_SIDE, "Side of the square weighted base"),
     "base_rib_style": (BASE_RIB_STYLE, "Tray floor ribs: spokes or sunflower", str),
     "tree_segments": (TREE_SEGMENTS, "Segments in the preview stack", int),
 }
