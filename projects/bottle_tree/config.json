@@ -84,6 +84,11 @@
     "base_rib_slot_height": 2.5,
     "base_rib_slot_positions": [60.0, 85.0, 110.0],
 
+    "_base_square": "The plain base as a square (stage base_square): the same floor, rim, boss, plug and rib section as the round dish, with a square outline because the tree stores in a box, and a square as wide as the dish tips no sooner across its flats and later over its corners. Four ribs run from the boss to the corners, which keeps them clear of the lowest arm (it points at the middle of a side). Each has floor-level slots like the round dish's ribs, the outermost near the corner, where water gathers when the tray is tipped to pour. 230 on a side, not the dish's 240: the X1C keeps an 18 x 28 mm patch at the front-left corner of its 256 mm bed clear, a round dish never reaches it, and a 240 mm square cannot be placed to miss it.",
+    "base_square_side": 230.0,
+    "base_square_corner_radius": 15.0,
+    "base_square_rib_slot_positions": [60.0, 100.0, 145.0],
+
     "_weighted_base": "A second, plainer base (stage base_weighted): a square slab with a low rim, the same boss and plug, and covered channels on the underside for stick-on wheel weights. Square because it stores in a box and gives the weights straight rows. The channels are in four fields round a solid middle, each field turned a quarter turn from the last, so the lands between them run both ways. Weights stick to the channel ceilings and a cover is glued over each channel, so they are shut inside the slab.",
     "weighted_base_side": 240.0,
     "weighted_base_corner_radius": 15.0,

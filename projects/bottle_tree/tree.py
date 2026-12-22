@@ -19,6 +19,7 @@ Usage:
     python tree.py coupon        # one peg on a short stub with the joint; print two
     python tree.py segment       # the repeating segment
     python tree.py base          # drip dish with the first plug
+    python tree.py base_square   # the plain drip tray as a square
     python tree.py base_weighted # square slab base with channels for wheel weights
     python tree.py base_weighted_cover  # glue-in cover for one of its channels; print 12
     python tree.py base_weighted_coupon # small test of two channels and their covers
@@ -103,6 +104,9 @@ BASE_RIB_SLOT_WIDTH = CFG["base_rib_slot_width"]
 BASE_RIB_SLOT_HEIGHT = CFG["base_rib_slot_height"]
 BASE_RIB_SLOTS = CFG["base_rib_slot_positions"]
 
+SQUARE_SIDE = CFG["base_square_side"]
+SQUARE_CORNER = CFG["base_square_corner_radius"]
+SQUARE_RIB_SLOTS = CFG["base_square_rib_slot_positions"]
 WEIGHTED_SIDE = CFG["weighted_base_side"]
 WEIGHTED_CORNER = CFG["weighted_base_corner_radius"]
 WEIGHTED_SLAB = CFG["weighted_base_slab_thickness"]
@@ -739,7 +743,8 @@ def _rib_along(stations: Sequence[Tuple[float, float, float]], boss_r: float,
     return cq.Workplane("XY", obj=rib)
 
 
-def _base_rib(boss_r: float, pool_r: float) -> cq.Workplane:
+def _base_rib(boss_r: float, pool_r: float,
+              slots: Sequence[float] = BASE_RIB_SLOTS) -> cq.Workplane:
     """One rib along +X on the tray floor, from the boss to the rim wall:
     tall at the boss, tapering outward, with slots at floor level so water
     can pass from one bay to the next."""
@@ -756,7 +761,7 @@ def _base_rib(boss_r: float, pool_r: float) -> cq.Workplane:
     rib = _rib_along([(boss_r - 1.0, 0.0, 0.0), (pool_r + 0.5, 0.0, 0.0)], boss_r, pool_r,
                      BASE_RIB_THICKNESS)
     half = BASE_RIB_SLOT_WIDTH / 2
-    for centre in BASE_RIB_SLOTS:
+    for centre in slots:
         if centre - half < boss_r + 1.0 or centre + half > pool_r - 1.0:
             raise ValueError(
                 f"a rib slot centred {centre} from the axis runs off the rib, which spans "
@@ -946,6 +951,64 @@ def _rounded_square(side: float, corner: float, height: float, z: float) -> cq.W
     if corner > 0.05:
         body = body.edges("|Z").fillet(corner)
     return body.translate((0, 0, z))
+
+
+def build_square_base(
+    base_square_side: float = SQUARE_SIDE,
+    base_rim_height: float = BASE_RIM_HEIGHT,
+    column_diameter: float = COLUMN_DIAMETER,
+    core_diameter: float = CORE_DIAMETER,
+) -> cq.Workplane:
+    """The plain drip tray as a square: the round dish's floor, rim, boss
+    and plug, with four ribs from the boss to the corners."""
+    _check_joint(column_diameter, core_diameter)
+    side = base_square_side
+    inner_side = side - 2 * BASE_RIM_WALL
+    inner_corner = SQUARE_CORNER - BASE_RIM_WALL
+    if inner_corner <= 0.5:
+        raise ValueError(f"base_square_corner_radius {SQUARE_CORNER} leaves no round inside a "
+                         f"{BASE_RIM_WALL} mm rim wall")
+    tray = _rounded_square(side, SQUARE_CORNER, BASE_FLOOR + base_rim_height, 0.0)
+    tray = tray.cut(_rounded_square(inner_side, inner_corner, base_rim_height + 1, BASE_FLOOR))
+    try:
+        tray = tray.faces(">Z").edges().fillet(min(1.0, BASE_RIM_WALL / 2 - 0.05))
+    except Exception:  # noqa: BLE001 - a fillet is cosmetic
+        pass
+
+    boss_r = column_diameter / 2
+    boss_top = BASE_FLOOR + BASE_BOSS_HEIGHT
+    boss = cq.Workplane("XY").circle(boss_r).extrude(BASE_BOSS_HEIGHT).translate((0, 0, BASE_FLOOR))
+    bare = tray.union(boss).union(_plug(boss_top, SLOT_ANGLE + 0.0))
+
+    # From the axis to the inside of a corner, along the diagonal.
+    to_corner = (inner_side / 2 - inner_corner) * math.sqrt(2) + inner_corner
+    rib = _base_rib(boss_r, to_corner, SQUARE_RIB_SLOTS)
+    ribs = [rib.rotate((0, 0, 0), (0, 0, 1), 45.0 + 90.0 * k) for k in range(4)]
+    body = bare
+    for piece in ribs:
+        body = body.union(piece)
+    for name, piece in [("the tray", bare)] + [("a rib", piece) for piece in ribs]:
+        lost = piece.cut(body)
+        missing = lost.val().Volume() if lost.vals() else 0.0
+        if missing > 1.0:
+            raise ValueError(f"square base: joining the ribs lost {missing:.0f} mm^3 of {name}")
+
+    core = _core_cutter(BASE_FLOOR, boss_top, core_diameter / 2)
+    plug_bore = (cq.Workplane("XY").circle(PLUG_BORE_DIAMETER / 2)
+                 .extrude(PLUG_LENGTH + 2).translate((0, 0, boss_top - 1)))
+    body = body.cut(core).cut(plug_bore).clean()
+    if len(body.solids().vals()) != 1 or not body.val().isValid():
+        raise ValueError("square base: the ribs did not fuse into one valid solid")
+
+    # A thin sheet of water on the floor has to be one piece, or some bay
+    # between two ribs has no way out.
+    water = (_rounded_square(inner_side - 0.4, inner_corner - 0.2, 1.0, BASE_FLOOR + 0.5)
+             .cut(cq.Workplane("XY").circle(boss_r + 0.2).extrude(3.0).translate((0, 0, BASE_FLOOR)))
+             .cut(body))
+    pools = len([piece for piece in water.solids().vals() if piece.Volume() > 4.0])
+    if pools != 1:
+        raise ValueError(f"square base: the ribs shut water into {pools} separate bays")
+    return _check_print(body, "square base")
 
 
 def _tapered_block(length: float, width: float, height: float, grow: float,
@@ -1191,6 +1254,7 @@ STAGES = {
     "coupon": build_coupon,
     "segment": build_segment,
     "base": build_base,
+    "base_square": build_square_base,
     "base_weighted": build_weighted_base,
     "base_weighted_cover": build_weighted_base_cover,
     "base_weighted_coupon": build_weighted_base_coupon,
@@ -1214,6 +1278,7 @@ PARAMS = {
     "coupon_height": (COUPON_HEIGHT, "Column height of the test coupon"),
     "base_diameter": (BASE_DIAMETER, "Dish diameter"),
     "base_rim_height": (BASE_RIM_HEIGHT, "Dish rim height above the floor"),
+    "base_square_side": (SQUARE_SIDE, "Side of the plain square base"),
     "weighted_base_side": (WEIGHTED_SIDE, "Side of the square weighted base"),
     "base_rib_style": (BASE_RIB_STYLE, "Tray floor ribs: spokes or sunflower", str),
     "tree_segments": (TREE_SEGMENTS, "Segments in the preview stack", int),

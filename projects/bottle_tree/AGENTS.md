@@ -184,6 +184,7 @@ distance from mouth to full body diameter) before the segment print.
 | `coupon`       | One peg on a 45 mm stub with the plug and socket           | **Print two first.** They stack with one spiral step between the pegs; the key only goes one way; **the joint closes with no gap all the way round** when pushed down by hand, and how hard that push is; no sideways rattle once seated; it comes apart again; a bottle threads over the upturned tip without forcing, slides down and hangs; note how far below the peg it droops |
 | `segment`      | The repeating segment, eight pegs                          | Stacks on a coupon or another segment; eight bottles hang clear of each other and of the next segment's bottles                    |
 | `base`         | Drip dish with the first plug and six floor ribs           | Segment seats on it with no gap, not held up by a rib; how much the tree sways from its foot when the top is pushed; water poured in one bay finds its way round through the slots and pours out; stability with a loaded stack                             |
+| `base_square`  | The plain drip tray as a 230 mm square: same floor, rim, boss and plug as `base`, four ribs to the corners | Not yet printed. Slide it toward the back-right of the plate so it misses the printer's reserved front-left corner. Corners stayed down on the bed; segment seats with no gap; water poured in one bay gets round through the slots and pours from a corner |
 | `base_weighted` | Square slab base with the first plug and channels underneath for stick-on wheel weights | First pass, not printed. The channel ceilings bridged cleanly; a strip of weights drops into a channel and sits below the bottom face; segment seats with no gap; sway and stability against `base` |
 | `base_weighted_cover` | Glue-in cover strip for one weight channel; print 12, flat as exported | Drops into a channel mouth, centres itself, sits just below the bottom face; base does not rock on the covers |
 | `base_weighted_coupon` | Test piece for the weighted base: a 66 x 63 x 9 mm block of its slab with two real channels 50 mm long, and their two covers, in one file (three pieces) | **Print before `base_weighted`, at the base's settings, no brim.** The channel ceilings bridged without sagging into the channel; the 3 mm strip between the channels printed clean; a cover drops in, centres itself and sits just below the bottom face, not proud; a real weight fits the width and, stuck to the ceiling, leaves the cover free to seat; the block sits flat on a table with covers in |
@@ -210,7 +211,7 @@ judgement, not test results. No supports on any part.
 | Part | Walls | Infill | Top / bottom | Brim | Why |
 |------|-------|--------|--------------|------|-----|
 | `hook_segment`, `hook_coupon` | 6 | 25% gyroid | 5 / 5 | segment: 8 mm, **outer only**; coupon: none | Six loops make the plug, socket wall and hinge ears solid rings. The segment stands on the column's ring alone (551 mm^2) and one came off the plate without a brim; "Outer brim only" keeps brim out of the socket's mouth, and the bottom edge is scraped flush afterwards because the joint seats on it. The coupons printed fine without. Bambu's "0.20mm Strength" preset is reported to be these numbers. Coupons must match segments or the joint test is of a different part |
-| `base` | 4 | 25% gyroid | 8 / 8 | none | 8 + 8 layers make the 3 mm floor solid. Bed 60 to 65 C on textured PEI, aux fan off or under 20%, clean plate, cool on the plate |
+| `base`, `base_square` | 4 | 25% gyroid | 8 / 8 | none | 8 + 8 layers make the 3 mm floor solid. Bed 60 to 65 C on textured PEI, aux fan off or under 20%, clean plate, cool on the plate |
 | `hook_arm` | 4 | 100% | n/a | **none** | The human's finding; the strength check assumes solid sections. Prints lying down. **No brim, ever:** see the note below. Its own pad under the tip holds that end down; four or more to a plate. One printed alone failed repeatedly before the pad existed |
 | `cap` | 3 | 15% | default | none | Carries nothing |
 
@@ -769,3 +770,18 @@ CLI flags override config values for one-off tweaks.
   print: five segments (or three, for a 32-bottle tree), 20 more arms
   plus spares, a base and the cap. The bottle numbers in config are
   still the longneck placeholder; the real check was his bottles.
+- 2026-12-22, afternoon: second segment on the printer. The human asked
+  for the plain round base reworked as a square, for the same reason
+  the weighted base is square (it stores in a box); the choice for the
+  gift is now this or the weighted one, and the weighted one has open
+  print questions. Added `base_square`: the round dish's floor, rim,
+  boss, plug and rib section, with four ribs from the boss to the
+  corners, each with three floor slots. 273 g solid against the dish's
+  240. A segment seats on it as on the dish; the first segment's arms
+  clear it by 4.0 mm, the same. It is 230 mm on a side, not 240: the
+  X1C reserves an 18 x 28 mm patch at the front-left corner of the bed,
+  and a 240 mm square cannot be placed to miss it (the round dish never
+  reaches a corner). **`base_weighted` is still 240 and has the same
+  problem; shrink it before it is ever printed.** The hinged tree
+  previews and `hook_segment`'s arm sweep still build against `base`;
+  the sweep against the square was run once by hand. Not yet printed.
