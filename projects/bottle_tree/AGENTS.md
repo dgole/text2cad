@@ -190,7 +190,7 @@ distance from mouth to full body diameter) before the segment print.
 | `cap`          | Closes the top plug                                        | Seats; looks finished                                                                                                           |
 | `hinge_arm`    | Folding arm, prints lying down with its tip up (`hinge.py`) | **Print with `hinge_stub`.** Use a brim. Both slots are open their whole length; the blades are stiff (about 57 N each to press fully in); measure across the root, it should be 19.3 mm |
 | `hinge_stub`   | Short column with ears, stub axles and stop face (`hinge.py`) | The pins printed as clean cones, wider at the tip, ramp on top; the gap between the ears should be 18.8 mm as before, 0.5 less than the root. Root goes in upright with a hard push (about 11 kg) or with the blade ends pinched together; **whether the blades whiten or stay bent in afterwards** (they are bent 3.1% to get on); no white marks at the blades' roots afterwards; **no side-to-side wobble at the tip**, and how much in-and-out rattle is left; swings with a little drag and may stay where it is put; lands solid at 45 degrees; **holds when the tip is pushed down and when it is pushed sideways**; where a bottle's mouth comes to rest |
-| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). **No brim** (it fills the valley between the fin tips and the hook's slit; see Printing). The hook is 8.8 mm wide, 44 layers, in the 9.3 mm gap between the ears (the human's pick from test prints, 2026-12-21): measure it; whether it goes in, turns without wobble, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
+| `hook_arm`     | Hook-root folding arm, prints on its side (`hook.py`)      | **Fits the `hook_stub` already printed.** Print at 100% infill (the human's finding from the prints; the strength check assumes solid sections). **No brim** (it fills the valley between the fin tips and the hook's slit; see Printing). The hook is 8.4 mm wide, 42 layers, in the 9.3 mm gap between the ears (the human's pick on the first full segment, 2026-12-22; 8.8 fitted the coupons but had to be forced into the segment). The arm rests at 55 degrees, not 45. A thin skin between its feet at the tip is part of it; the round pad beyond the tip is a print aid, snap it off. Measure the hook; whether it goes in, turns without wobble, and holds where it is left. Clicks onto the bar upright, a firmer click than before (about 19 N, was 9); **no white line on the top face opposite the slit** after hanging a bottle and leaning on the tip; the heel's point is rounded and still lands flat on the stop |
 | `hook_stub`    | Short column with pivot bar, ears and stop face (`hook.py`) | Identical to the first hinge stub printed; no need to reprint                                                                   |
 | `hook_segment` | The repeating segment with eight hinges (`hook.py`)        | **Print with an 8 mm brim, "Outer brim only"** (see Printing), and scrape the bottom edge flush before stacking. The lowest hinge grows from the bed at 45 degrees and touches it only along the column, so the part stands on the column's ring alone. Eight arms click on; fold and lower without touching each other; stacks on another segment; where bottles rest       |
 | `hook_coupon`  | Design-review coupon: the bottom two hinges of a real segment with its real plug and socket (`hook.py`) | **Print two, with four `hook_arm`, at the Printing settings below.** Joint: closes with no gap all the way round when pushed by hand, how hard the push is, no sideways rattle, only goes on one way, comes apart again. Hinges: the lowest one is flat on the bed with no brace and printed clean; the bar bridged cleanly on both. Arms: click on, 8.8 mm hook in the 9.3 mm gap turns without wobble, lands solid at 45 degrees, folds to the column; no white line opposite the slit after hanging a bottle. Stacked: the arms either side of the joint fold and lower past each other. A real bottle: threads on, where its mouth rests, how it hangs |
@@ -211,7 +211,7 @@ judgement, not test results. No supports on any part.
 |------|-------|--------|--------------|------|-----|
 | `hook_segment`, `hook_coupon` | 6 | 25% gyroid | 5 / 5 | segment: 8 mm, **outer only**; coupon: none | Six loops make the plug, socket wall and hinge ears solid rings. The segment stands on the column's ring alone (551 mm^2) and one came off the plate without a brim; "Outer brim only" keeps brim out of the socket's mouth, and the bottom edge is scraped flush afterwards because the joint seats on it. The coupons printed fine without. Bambu's "0.20mm Strength" preset is reported to be these numbers. Coupons must match segments or the joint test is of a different part |
 | `base` | 4 | 25% gyroid | 8 / 8 | none | 8 + 8 layers make the 3 mm floor solid. Bed 60 to 65 C on textured PEI, aux fan off or under 20%, clean plate, cool on the plate |
-| `hook_arm` | 4 | 100% | n/a | **none** | The human's finding; the strength check assumes solid sections. Prints lying down. **No brim, ever:** see the note below |
+| `hook_arm` | 4 | 100% | n/a | **none** | The human's finding; the strength check assumes solid sections. Prints lying down. **No brim, ever:** see the note below. Its own pad under the tip holds that end down; four or more to a plate. One printed alone failed repeatedly before the pad existed |
 | `cap` | 3 | 15% | default | none | Carries nothing |
 
 For every part: Arachne wall generator (it is what prints the 0.8 mm
@@ -244,6 +244,13 @@ PLA brand and the wall count changed.
 
 **The full build:** 6 `hook_segment` (about 150 g each), 48 `hook_arm`
 plus a few spares (8 g each), 1 base, 1 `cap` (39 g). About 1.6 kg.
+
+**Deadline and plan (human, Tuesday 2026-12-22, 1 pm).** The tree is
+a gift; he flies Thursday 2026-12-24 in the morning. The target is at
+least four segments (32 bottles) with all their arms plus spares. Six
+segments is a stretch goal, printed on the last night, where a failed
+print costs nothing. Design work is over apart from the base. As of
+this note: one segment and 28 good arms exist; no base or cap yet.
 
 **Order of operations**, nothing final until the step before it passes:
 
@@ -304,8 +311,12 @@ printed depends on how much time there is. Three candidates:
   baseline yet. The channel ceilings are 20.5 mm bridges, printed
   without support, and only 28% of the footprint touches the bed.
 
-**Arm angle stays at 45 degrees** (human, 2026-12-21; the study is in
-History).
+**Arm angle: 55 degrees (2026-12-22).** A rinsed bottle barely drained
+at 45. The change is arm-only, `hook_arm_rest_angle_deg`: the hinge
+stays as printed and the arm's heel is cut to land on the same patch of
+the same stop face. Confirmed by the human on 2026-12-22 with a full segment of
+arms and several shapes of bottle: every shape drains and fits beside
+every other, the closest pairs with little room to spare. See History.
 
 ## Parameters
 
@@ -661,3 +672,100 @@ CLI flags override config values for one-off tweaks.
   about triples its hold and peels cleaner than fused tabs would. The
   arms still take no brim; that reason was measured. Wash the plate
   with dish soap. Not yet printed this way.
+- 2026-12-21, evening: the first segment printed (with the outer brim).
+  Then the human hung a rinsed bottle: it barely drains. He had asked
+  for a steeper arm earlier and been talked out of it on cost, without
+  draining ever being checked. Two things were wrong in the model: the
+  bottle does not follow the arm's line (its weight is beyond the tip,
+  so it pivots there and sags until its lip catches under the root; the
+  5 degree `bottle_hang_droop_deg` is an unmeasured placeholder and the
+  human says the real sag is meaningfully more), and the recipient uses
+  16 oz swing-top bottles, about 73 x 241 mm, not longnecks. He has no
+  swing-top to test with. Spacing on the printed segment, by true
+  bottle angle: longnecks 15.5 mm apart at 40 degrees, 7.0 at 50, 1.9
+  at 55; swing-tops 10.4 at 40, 6.0 at 45, 1.0 at 50, colliding at 55.
+  So about 45 degrees true is the ceiling for swing-tops on this
+  segment. First answer was to bend the arm's shaft upward past the
+  hook (test arms at 10 and 15 degrees; the human is printing the 10).
+  He pressed on the bend's inside corner. Measured, it is lightly
+  loaded (2.8 MPa at 10 degrees, under the straight arm's 3.4 there).
+  The bend's real fault turned up while making it a setting: a bent arm
+  cannot be clicked on where there is column behind it, because the
+  root has to be nearly upright to start onto the bar and the bent
+  shaft then leans into the column. Replaced by a better arm-only fix,
+  `hook_arm_rest_angle_deg`: the arm stays straight and its heel is cut
+  so it rests steeper on the same patch of the printed stop face. The
+  earlier study had moved `peg_angle_deg`, which moves the hinge too;
+  that was the wrong lever. At 55 degrees: one valid solid, same weight
+  and bed contact, 7.9 MPa at the hook's bridge (9.5 at 45), 17 N on
+  the heel (21), swings free to 90, stops at 55, clicks on upright with
+  a full column behind it, folds as before (tightest 2.5 mm to the
+  hinge five up), clears the base by 4.0 mm; longnecks 6.9 mm apart
+  with the placeholder sag. 60 degrees also builds and passes, with
+  longnecks 1.8 mm apart. With the setting at 45 every part is
+  unchanged. Not locked in: waiting on the human's drain test of the
+  bent 10 degree arm, which has the same 55 degree shaft. When it is,
+  `bottle_*` should become the swing-top and `bottle_clearance` has to
+  come down from 10, or the segment build will refuse.
+- 2026-12-21, night: six arm prints in a row failed (the bent test arm
+  alone four times, then the 55 degree arm alone and four at once at
+  half speed with the door open). Each time the far end, the tip,
+  peeled off the bed about half-way up. Guesses made before the human
+  described it were wrong (plate dirt; a hot chamber curling the
+  overhangs). Measured: of the arm's 434 mm^2 on the bed, 258 is under
+  the hook, 158 along the shaft's two foot lines, and 18 under the last
+  20 mm. Same in the arm that printed that morning, so it was always
+  marginal. `build_hook_arm` now adds a tear-off pad under the tip's
+  end (`hook_arm_tip_pad_diameter` 18, two layers): 681 mm^2 in all.
+  Only the exported arm has it; the checks and previews use the bare
+  arm. A brim is still wrong for the arm. `hook_arm` in the baseline
+  is stale until the arm angle is locked in. Not yet printed.
+- 2026-12-21, late night: four 55 degree arms printed with the tip pad
+  and stayed down. Two complaints from the human. (1) They have to be
+  forced between the ears of the printed segment, "as if there's a
+  negative tolerance", though the file's hook is the same 8.8 mm as the
+  arm that fitted the coupons that morning (checked: 8.80 through the
+  hook zone). Not yet known whether these arms printed thick or the
+  segment's ears printed tighter than the coupons'. Either way the
+  cure is a thinner hook, so test arms at 8.6 and 8.4 mm were built
+  (`..._rest55_8p6_preview.stl`, `..._8p4_...`). The hook cannot be
+  narrower than the arm lying on its side, so these also trim the
+  arm's feet more (`hook_arm_foot_trim` 0.65 and 0.75) and raise
+  `hook_ear_gap_over_arm` to match, which holds the ears' gap at the
+  printed 9.3. Locking one in means setting those three keys together.
+  (2) Removing a pad from every arm would be a chore: it covered the
+  last 9 mm of the tip and left a skin between the feet to cut out.
+  Changed: a 0.6 mm skin between the feet over the last 25 mm is now
+  part of the arm and stays (`hook_arm_tip_web_length`), and the pad
+  sits beyond the tip, joined only at the skin's end, so it snaps off.
+  Bed contact 786 mm^2 at 8.6. The skin is inside the outline a bottle
+  already passes; the threading check still passes. Not yet printed.
+- 2026-12-22: the human printed the 8.6 and 8.4 mm test arms and chose
+  8.4. Locked in with the 55 degree rest angle, the tip skin and the
+  pad: `hook_arm_rest_angle_deg` 55, `hook_side_clearance` 0.45,
+  `hook_arm_foot_trim` 0.75 and `hook_ear_gap_over_arm` 0.9, the last
+  two moved together so the ears' gap stays 9.2995 as printed. Only
+  `hook_arm` and the two hinged tree previews changed; `hook_segment`,
+  `hook_coupon` and `hook_stub` are identical, so printed segments
+  stand. The project's arm is the printed 8.4 test arm to within
+  0.0005 mm of hook width. 8.2 MPa at the hook's bridge, 17 N on the
+  heel. `bottle_clearance` went from 10 to 5: at 55 degrees the
+  modelled bottles (still the longneck placeholder with 5 degrees of
+  sag) are 6.9 mm apart. The recipient's swing-tops and their real sag
+  are not in the model; the table in the entry above is the only check
+  of them. Still not reported: whether a bottle drains at 55, and how
+  the pad snaps off.
+- 2026-12-22, later: **the arm and the spacing are confirmed in the
+  hand.** The human printed the locked-in arm in batches of 16: 12 good
+  of 16 overnight (the four bad ones did not take the plate with them),
+  then 16 of 16. With eight arms on the printed segment "this feels
+  like a real thing", and folded it "looks like some sort of wacky
+  Klingon spaceship". He bought several differently shaped beer bottles
+  and tried them: every shape should drain, and every shape fits beside
+  every other; the closest pairs are tight, with just enough headroom.
+  His words: "I don't think we could have done any better on the
+  spacing." So 55 degrees and the 12 mm rise stand, and nothing about
+  the segment changes. 28 good arms and one segment exist. Left to
+  print: five segments (or three, for a 32-bottle tree), 20 more arms
+  plus spares, a base and the cap. The bottle numbers in config are
+  still the longneck placeholder; the real check was his bottles.

@@ -67,6 +67,12 @@ TANG_ROOF = CFG["hook_tang_roof"]
 TANG_BELOW = CFG["hook_tang_below_pivot"]
 HEEL_FACE = CFG["hook_heel_face_length"]
 HEEL_TIP_RADIUS = CFG["hook_heel_tip_radius"]
+REST_ANGLE = CFG["hook_arm_rest_angle_deg"]
+TIP_PAD_DIAMETER = CFG["hook_arm_tip_pad_diameter"]
+TIP_PAD_THICKNESS = CFG["hook_arm_tip_pad_thickness"]
+TIP_PAD_OVERLAP = CFG["hook_arm_tip_pad_overlap"]
+TIP_WEB_LENGTH = CFG["hook_arm_tip_web_length"]
+TIP_WEB_THICKNESS = CFG["hook_arm_tip_web_thickness"]
 FOOT_TRIM = CFG["hook_arm_foot_trim"]
 STUB_HEIGHT = CFG["hook_stub_height"]
 STUB_FOOT_DIAMETER = CFG["hook_stub_foot_diameter"]
@@ -139,28 +145,54 @@ def _arm_length() -> float:
 
 def _heel_face() -> Tuple[Point, Point]:
     """Bottom and top of the heel flat in the arm frame. With the arm down at
-    the peg angle the flat lies on the stop face, STANDOFF behind the pivot."""
-    a = math.radians(T.PEG_ANGLE)
+    its rest angle the flat lies on the stop face, STANDOFF behind the pivot.
+    Which patch of the stop face it lands on is fixed by the hinge, which is
+    drawn for the peg angle: the patch does not move when the arm's rest
+    angle does, so a steeper arm fits a hinge already printed."""
+    hinge = math.radians(T.PEG_ANGLE)
+    rest = math.radians(REST_ANGLE)
+    if REST_ANGLE < T.PEG_ANGLE - 0.001:
+        raise ValueError(f"hook_arm_rest_angle_deg {REST_ANGLE} is below peg_angle_deg "
+                         f"{T.PEG_ANGLE}; the heel is only drawn for the same angle or steeper")
 
     def arm_frame(z_world: float) -> Point:
-        return (-STANDOFF * math.cos(a) + z_world * math.sin(a),
-                STANDOFF * math.sin(a) + z_world * math.cos(a))
+        return (-STANDOFF * math.cos(rest) + z_world * math.sin(rest),
+                STANDOFF * math.sin(rest) + z_world * math.cos(rest))
 
-    z_low = (-TANG_BELOW - STANDOFF * math.sin(a)) / math.cos(a)
+    z_low = (-TANG_BELOW - STANDOFF * math.sin(hinge)) / math.cos(hinge)
     return arm_frame(z_low), arm_frame(z_low + HEEL_FACE)
 
 
-def _heel_tip_round() -> float:
-    """How much of the heel flat, and of the underside, the round on the
-    heel's point takes away. The two faces meet at 90 degrees less the peg
-    angle, so a small radius reaches a long way along each."""
-    corner = math.radians(90.0 - T.PEG_ANGLE)
+def _tail_knee(seat_clearance: float = SEAT_CLEARANCE) -> Point:
+    """Where the root's flat underside ends behind the seat. At the peg
+    angle the underside runs straight on to the heel; a steeper arm's heel
+    sits higher, and the underside slopes up to it from here."""
+    return (-(BAR_DIAMETER / 2 + seat_clearance + 2.5), -TANG_BELOW)
+
+
+def _heel_corner() -> Tuple[Point, Point, Point, float]:
+    """The point where the underside meets the heel flat: unit vectors along
+    the underside and along the flat, both leading away from the point, the
+    underside's normal pointing into the arm, and how much of each face the
+    round on the point takes away. The faces meet at a sharp angle, so a
+    small radius reaches a long way along each."""
+    heel_low, _ = _heel_face()
+    knee = _tail_knee()
+    rest = math.radians(REST_ANGLE)
+    span = math.hypot(knee[0] - heel_low[0], knee[1] - heel_low[1])
+    along = ((knee[0] - heel_low[0]) / span, (knee[1] - heel_low[1]) / span)
+    flat = (math.sin(rest), math.cos(rest))
+    corner = math.acos(along[0] * flat[0] + along[1] * flat[1])
     lost = HEEL_TIP_RADIUS / math.tan(corner / 2)
     if lost > HEEL_FACE - 3.0:
         raise ValueError(
             f"hook_heel_tip_radius {HEEL_TIP_RADIUS} takes {lost:.1f} mm off the heel flat "
             f"(hook_heel_face_length {HEEL_FACE}), leaving under 3 mm to land on the stop")
-    return lost
+    return along, (-along[1], along[0]), flat, lost
+
+
+def _heel_tip_round() -> float:
+    return _heel_corner()[3]
 
 
 def _hump_height() -> float:
@@ -209,6 +241,41 @@ def _slab(u0: float, u1: float, v0: float, v1: float, thickness: float) -> cq.Wo
     return _prism([(u0, v0), (u1, v0), (u1, v1), (u0, v1)], thickness)
 
 
+TIP_WEB_SHORT = 3.5   # the skin stops this far short of the tip's rounded end
+
+
+def _tip_line() -> Tuple[Point, Point]:
+    """Where the tip turns up, and the unit direction it then runs in."""
+    turn = math.radians(T.PEG_UPTURN_ANGLE - REST_ANGLE)
+    return (_arm_length() - T.PEG_UPTURN_LENGTH, 0.0), (math.cos(turn), math.sin(turn))
+
+
+def _tip_web(bottom: float) -> cq.Workplane:
+    """The skin between the arm's two feet at its tip end, lying on the bed
+    side of the arm (w = bottom). It follows the arm round the upturn."""
+    (bend_u, _), (du, dv) = _tip_line()
+    reach = (T.PEG_WIDTH / 2 + T.PEG_FIN / 2) / math.sqrt(2)
+    # Half the valley's width where the feet meet the bed, plus a little
+    # to run into the feet either side.
+    half = (reach - FOOT_TRIM) - T.PEG_FIN / math.sqrt(2) + 0.3
+    along_tip = T.PEG_UPTURN_LENGTH - TIP_WEB_SHORT
+    along_shaft = TIP_WEB_LENGTH - T.PEG_UPTURN_LENGTH
+    if along_tip < 2.0 or along_shaft < 2.0:
+        raise ValueError(
+            f"hook_arm_tip_web_length {TIP_WEB_LENGTH} leaves {along_shaft:.1f} mm of skin on "
+            f"the shaft and {along_tip:.1f} on the tip; each needs at least 2")
+    shaft = [(bend_u - along_shaft, -half), (bend_u, -half), (bend_u, half),
+             (bend_u - along_shaft, half)]
+    tip = [(bend_u + dv * half, -du * half),
+           (bend_u + du * along_tip + dv * half, dv * along_tip - du * half),
+           (bend_u + du * along_tip - dv * half, dv * along_tip + du * half),
+           (bend_u - dv * half, du * half)]
+    web = cq.Workplane("XY").polyline(shaft).close().extrude(TIP_WEB_THICKNESS)
+    web = web.union(cq.Workplane("XY").polyline(tip).close().extrude(TIP_WEB_THICKNESS))
+    web = web.union(cq.Workplane("XY").center(bend_u, 0.0).circle(half).extrude(TIP_WEB_THICKNESS))
+    return web.translate((0, 0, bottom))
+
+
 def _arm_at_pivot(seat_clearance: float = SEAT_CLEARANCE,
                   interference: float = SNAP_INTERFERENCE,
                   finger: float = FINGER_THICKNESS) -> cq.Workplane:
@@ -225,8 +292,10 @@ def _arm_at_pivot(seat_clearance: float = SEAT_CLEARANCE,
     cross_reach = (T.PEG_WIDTH / 2 + T.PEG_FIN / 2) / math.sqrt(2)
 
     heel_low, heel_high = _heel_face()
-    outline = [
-        heel_low,
+    outline = [heel_low]
+    if heel_low[1] > -TANG_BELOW + 0.001:
+        outline.append(_tail_knee(seat_clearance))
+    outline += [
         (forward, -TANG_BELOW),
         (forward, 0.8 * cross_reach),
         (slit_outer + 3.0, hump),
@@ -239,14 +308,15 @@ def _arm_at_pivot(seat_clearance: float = SEAT_CLEARANCE,
 
     # Round the point where the underside meets the heel flat.
     if HEEL_TIP_RADIUS > 0:
-        a = math.radians(T.PEG_ANGLE)
-        lost = _heel_tip_round()
-        centre = (heel_low[0] + lost, heel_low[1] + HEEL_TIP_RADIUS)
+        along, inward, flat, lost = _heel_corner()
+        centre = (heel_low[0] + lost * along[0] + HEEL_TIP_RADIUS * inward[0],
+                  heel_low[1] + lost * along[1] + HEEL_TIP_RADIUS * inward[1])
         corner = _prism([
-            (heel_low[0] - 0.01, heel_low[1] - 0.01),
-            (heel_low[0] + lost, heel_low[1] - 0.01),
+            (heel_low[0] - 0.01 * (along[0] + inward[0]), heel_low[1] - 0.01 * (along[1] + inward[1])),
+            (heel_low[0] + lost * along[0] - 0.01 * inward[0],
+             heel_low[1] + lost * along[1] - 0.01 * inward[1]),
             centre,
-            (heel_low[0] + lost * math.sin(a), heel_low[1] + lost * math.cos(a)),
+            (heel_low[0] + lost * flat[0], heel_low[1] + lost * flat[1]),
         ], cut)
         corner = corner.cut(cq.Workplane("XY").center(*centre).circle(HEEL_TIP_RADIUS)
                             .extrude(cut + 2).translate((0, 0, -cut / 2 - 1)))
@@ -287,7 +357,7 @@ def _arm_at_pivot(seat_clearance: float = SEAT_CLEARANCE,
     # The cruciform arm, turned so its upturned tip bends in the u-v plane,
     # with the fin tips sliced off to the root's thickness.
     peg = (T._peg_along_x(_arm_length(), T.PEG_WIDTH, T.PEG_FIN, cross_start,
-                          T.PEG_UPTURN_LENGTH, T.PEG_UPTURN_ANGLE - T.PEG_ANGLE)
+                          T.PEG_UPTURN_LENGTH, T.PEG_UPTURN_ANGLE - REST_ANGLE)
            .rotate((0, 0, 0), (1, 0, 0), -90))
     # The hook is centred between the ears; the arm sits to one side of
     # that by half of whatever the hook is wider, so both rest on the bed.
@@ -295,6 +365,8 @@ def _arm_at_pivot(seat_clearance: float = SEAT_CLEARANCE,
     aside = -(thickness - _peg_thickness()) / 2
     peg = (peg.translate((0, 0, aside))
            .intersect(cq.Workplane("XY").box(big, big, _peg_thickness()).translate((0, 0, aside))))
+    if TIP_WEB_LENGTH > 0:
+        peg = peg.union(_tip_web(-thickness / 2))
     needs = T._threading_diameter(peg.rotate((0, 0, 0), (1, 0, 0), 90))
     if needs > T.BOTTLE_BORE_DIAMETER - 2.0:
         raise ValueError(f"the arm needs a {needs:.2f} mm bore; the bottle bore is "
@@ -320,7 +392,7 @@ def _check_strength(arm: cq.Workplane) -> None:
     only checked at its spring finger; the pocket and slit that free the
     finger left a thin bridge over them as the arm's only connection to its
     heel, and that is where it whitened."""
-    a = math.radians(T.PEG_ANGLE)
+    a = math.radians(REST_ANGLE)
     u_load = _arm_length() - T.PEG_UPTURN_LENGTH
     heel_low, heel_high = _heel_face()
     # The round on the heel's point shortens the flat from below, so the
@@ -373,6 +445,25 @@ def _check_strength(arm: cq.Workplane) -> None:
             f"finger's pocket")
 
 
+def _with_tip_pad(arm: cq.Workplane) -> cq.Workplane:
+    """Add the tear-off pad that holds the tip end down on the bed. A print
+    aid, added after the arm's own checks: nothing else in this file sees
+    it."""
+    if TIP_PAD_DIAMETER <= 0:
+        return arm
+    (bend_u, _), (du, dv) = _tip_line()
+    # Centred beyond the end of the tip, reaching back under it by the overlap.
+    along = T.PEG_UPTURN_LENGTH - TIP_PAD_OVERLAP + TIP_PAD_DIAMETER / 2
+    end = (bend_u + du * along, dv * along)
+    bottom = arm.val().BoundingBox().zmin
+    pad = (cq.Workplane("XY").center(*end).circle(TIP_PAD_DIAMETER / 2)
+           .extrude(TIP_PAD_THICKNESS).translate((0, 0, bottom)))
+    out = arm.union(pad).clean()
+    if len(out.solids().vals()) != 1 or not out.val().isValid():
+        raise ValueError("hook arm: the tip pad did not join the arm as one valid solid")
+    return out
+
+
 def build_hook_arm(
     hook_seat_clearance: float = SEAT_CLEARANCE,
     hook_snap_interference: float = SNAP_INTERFERENCE,
@@ -383,7 +474,7 @@ def build_hook_arm(
     arm = _arm_at_pivot(hook_seat_clearance, hook_snap_interference,
                         hook_snap_finger_thickness)
     _check_strength(arm)
-    return T._check_print(on_build_plate(arm), "hook arm")
+    return T._check_print(on_build_plate(_with_tip_pad(arm)), "hook arm")
 
 
 # ---------------------------------------------------------------------------
@@ -487,7 +578,7 @@ def _arm_in_stub(arm: cq.Workplane, angle_deg: float, dx: float = 0.0,
 
 def _check_swing(stub: cq.Workplane, arm: cq.Workplane) -> None:
     """Prove the hinge on the built solids."""
-    down = T.PEG_ANGLE
+    down = REST_ANGLE
 
     def clash(angle: float, dx: float = 0.0, dz: float = 0.0) -> float:
         return T._overlap(stub, _arm_in_stub(arm, angle, dx, dz))
@@ -608,7 +699,7 @@ def _mouth_from_pivot() -> float:
     """Where a hung bottle's mouth comes to rest, along the arm from the
     pivot. An estimate until a bottle is tried on a print: its bore passes
     over the hook, and its lip lands about where the ears' noses are."""
-    a = math.radians(T.PEG_ANGLE)
+    a = math.radians(REST_ANGLE)
     ear_r = BAR_DIAMETER / 2 + EAR_WALL
     return ear_r * max(math.cos(a), math.sin(a))
 
@@ -624,7 +715,7 @@ def _check_tree(pitch: float) -> None:
               .translate((0, 0, -600)))
     bracket = _bracket().cut(column)
     arm = _arm_at_pivot()
-    folded, down = _arm_on_pivot(arm, 90.0), _arm_on_pivot(arm, T.PEG_ANGLE)
+    folded, down = _arm_on_pivot(arm, 90.0), _arm_on_pivot(arm, REST_ANGLE)
 
     def height(k: int) -> float:
         return (k // per) * pitch + pivots[k % per][1]
@@ -660,13 +751,13 @@ def _check_tree(pitch: float) -> None:
                     tightest = (room, f"{what}, {dz:.1f} mm higher")
 
     # Bottles: the tree's own check, with each mouth where the hinge puts it.
-    a = math.radians(T.PEG_ANGLE)
+    a = math.radians(REST_ANGLE)
     mouth = _pivot_from_wall() / math.cos(a) + _mouth_from_pivot()   # along the arm's line from the wall
     lip = (T.BOTTLE_NECK_DIAMETER / 2) * math.tan(a)                 # where tree.py puts it
     out = (mouth - lip) * math.cos(a)
     up = (mouth - lip) * math.sin(a) - _pivot_from_wall() * math.tan(a)
     roots = [((k * T.PEG_STEP), height(k) + up) for k in range(3 * per)]
-    bottles = T._min_bottle_clearance(roots, T.COLUMN_DIAMETER / 2 + out, T.PEG_ANGLE,
+    bottles = T._min_bottle_clearance(roots, T.COLUMN_DIAMETER / 2 + out, REST_ANGLE,
                                       T.BOTTLE_DROOP, T.BOTTLE_NECK_DIAMETER,
                                       T.BOTTLE_BODY_DIAMETER, T.BOTTLE_SHOULDER,
                                       T.BOTTLE_LENGTH)
@@ -678,7 +769,7 @@ def _check_tree(pitch: float) -> None:
     bottle = (T._bottle_along_x(T.BOTTLE_NECK_DIAMETER, T.BOTTLE_BODY_DIAMETER,
                                 T.BOTTLE_SHOULDER, T.BOTTLE_LENGTH, 0.0)
               .rotate((0, 0, 0), (0, 1, 0), T.BOTTLE_DROOP)
-              .rotate((0, 0, 0), (0, 1, 0), -T.PEG_ANGLE)
+              .rotate((0, 0, 0), (0, 1, 0), -REST_ANGLE)
               .translate((T.COLUMN_DIAMETER / 2 + mouth * math.cos(a), 0,
                           mouth * math.sin(a) - _pivot_from_wall() * math.tan(a))))
     for n, dz in offsets:
@@ -706,7 +797,7 @@ def _check_base() -> None:
     arm = _arm_at_pivot()
     tightest = None
     for theta, z in pivots:
-        for angle in range(int(T.PEG_ANGLE), 91, 5):
+        for angle in range(int(REST_ANGLE), 91, 5):
             posed = _on_tree(_arm_on_pivot(arm, float(angle)), theta, z_first + z)
             if posed.val().BoundingBox().zmin > top + 3.0:
                 continue
@@ -771,7 +862,7 @@ def build_hook_tree(folded: int) -> cq.Workplane:
     advance = T.PEGS_PER_SEGMENT * T.PEG_STEP
     z_first = T.BASE_FLOOR + T.BASE_BOSS_HEIGHT
     segment = _hinged_column()
-    arm = _arm_on_pivot(_arm_at_pivot(), 90.0 if folded else T.PEG_ANGLE)
+    arm = _arm_on_pivot(_arm_at_pivot(), 90.0 if folded else REST_ANGLE)
 
     shapes = [T.build_base().val()]
     for j in range(T.TREE_SEGMENTS):
