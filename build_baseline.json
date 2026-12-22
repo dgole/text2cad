@@ -607,6 +607,102 @@
     "triangles": 1112,
     "volume": 1789.4801397441743
   },
+  "projects/eink_stand/stand.py::assembly#eink_stand_assembly.stl": {
+    "area": 160918.68189653524,
+    "bbox_max": [
+      204.0,
+      110.1763916015625,
+      131.5569610595703
+    ],
+    "bbox_min": [
+      -2.842170943040401e-14,
+      -8.544619344214889e-15,
+      -2.347614832566569e-14
+    ],
+    "sha256": "c3f5d0c9f543c7861929bd1cc2f36d1143e0dc080b125496defb1f445587c1e8",
+    "triangles": 8592,
+    "volume": 169751.50777822736
+  },
+  "projects/eink_stand/stand.py::back_panel#eink_stand_back_panel.stl": {
+    "area": 58836.817545021266,
+    "bbox_max": [
+      204.0,
+      137.9521484375,
+      5.400000095367432
+    ],
+    "bbox_min": [
+      0.0,
+      -2.200000047683716,
+      0.0
+    ],
+    "sha256": "6aee63ab130359d7b171561a3d87866a679dfaf29c2ac01b7abfb4b4208b436d",
+    "triangles": 1108,
+    "volume": 68169.85944433519
+  },
+  "projects/eink_stand/stand.py::board_clamp#eink_stand_board_clamp.stl": {
+    "area": 260.5162955171379,
+    "bbox_max": [
+      7.5,
+      3.0,
+      5.0
+    ],
+    "bbox_min": [
+      -3.5,
+      -3.0,
+      0.0
+    ],
+    "sha256": "f114a0c1f10a3c17446c831ba26d8dbaeedf19c955b0fe7d846ab4a93e6d8b3d",
+    "triangles": 528,
+    "volume": 177.2686948590782
+  },
+  "projects/eink_stand/stand.py::fit_plate#eink_stand_fit_plate.stl": {
+    "area": 13489.346027130174,
+    "bbox_max": [
+      174.1999969482422,
+      123.19999694824219,
+      1.2000000476837158
+    ],
+    "bbox_min": [
+      -1.8123386295930237e-14,
+      -4.440892098500626e-16,
+      0.0
+    ],
+    "sha256": "eda693dcf0f4b0ec177abe161b089698d5bfaf04954a7c7074e477b2b068fe0f",
+    "triangles": 3600,
+    "volume": 7273.778837042677
+  },
+  "projects/eink_stand/stand.py::seat_coupon#eink_stand_seat_coupon.stl": {
+    "area": 22834.160142346038,
+    "bbox_max": [
+      199.10000610351562,
+      132.10000610351562,
+      8.0
+    ],
+    "bbox_min": [
+      4.900000095367432,
+      2.0999999046325684,
+      0.0
+    ],
+    "sha256": "b0ad3f94398fc1c17dff95546a9b038120d629ae3f15dd71ff65dfe248ef0b33",
+    "triangles": 4200,
+    "volume": 21016.865180671073
+  },
+  "projects/eink_stand/stand.py::shell#eink_stand_shell.stl": {
+    "area": 101039.80068912776,
+    "bbox_max": [
+      204.0,
+      140.0,
+      101.61943817138672
+    ],
+    "bbox_min": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "sha256": "0c9973d06956c9c9c36b79ae1c439f4585f0441938e9631f4c46d2d9fd97ef05",
+    "triangles": 5372,
+    "volume": 100872.61413834288
+  },
   "projects/fancy_pen_holder/part.py::base#fancy_pen_holder_base.stl": {
     "area": 65484.817640950474,
     "bbox_max": [
