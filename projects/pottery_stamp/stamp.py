@@ -7,18 +7,22 @@ The mark is mirrored on the stamping face so the impression in clay reads
 correctly. The base carries an engraved preview that reads the way the
 impression will. Prints face-up, handle on the bed, no supports.
 
+The stamps come as a set, one per row of stamp_set in config.json, each
+with a thin face coupon for testing the mark in clay before the full print.
+
 Usage:
-    python stamp.py face                      # thin face coupon: test the mark in clay
-    python stamp.py stamp                     # the full stamp
+    python stamp.py face_small                # face coupon of the small stamp
+    python stamp.py stamp_medium              # the full medium stamp
     python stamp.py sample_art                # face coupon built from artwork/sample_mark.svg
     python stamp.py sample_vase               # face coupon built from artwork/sample_vase.svg
-    python stamp.py stamp --text "JM" --font "Baskerville" --font-kind regular
-    python stamp.py stamp --design-source svg --design-file artwork/my_logo.svg
-    python stamp.py stamp --face-shape square --face-size 28
+    python stamp.py face_medium --stroke-width 0.8
+    python stamp.py face_medium --design-source text --text "JM" --font Rockwell --font-kind bold
+    python stamp.py stamp_large --face-shape square --face-size 36
 """
 
 from __future__ import annotations
 
+import functools
 import math
 import re
 import sys
@@ -45,8 +49,9 @@ PROJECT_DIR = Path(__file__).resolve().parent
 
 CFG = load_config(__file__)
 
+STAMP_SET = {name: row for name, row in CFG["stamp_set"].items() if not name.startswith("_")}
+
 FACE_SHAPE = CFG["face_shape"]
-FACE_SIZE = CFG["face_size"]
 FACE_CORNER_FILLET = CFG["face_corner_fillet"]
 FACE_EDGE_CHAMFER = CFG["face_edge_chamfer"]
 
@@ -57,16 +62,18 @@ WAIST_TOP = CFG["waist_top"]
 BASE_EDGE_FILLET = CFG["base_edge_fillet"]
 ORIENTATION_GROOVE_RADIUS = CFG["orientation_groove_radius"]
 
-RELIEF_HEIGHT = CFG["relief_height"]
-RELIEF_MODE = CFG["relief_mode"]
 RELIEF_EDGE_CHAMFER = CFG["relief_edge_chamfer"]
 MIRROR_DESIGN = CFG["mirror_design"]
 
 DESIGN_MARGIN = CFG["design_margin"]
 DESIGN_SCALE = CFG["design_scale"]
 DESIGN_EMBOLDEN = CFG["design_embolden"]
-STROKE_WIDTH = CFG["stroke_width"]
 BASE_PREVIEW_DEPTH = CFG["base_preview_depth"]
+
+LOCK_NUB_PROTRUSION = CFG["lock_nub_protrusion"]
+LOCK_NUB_WIDTH = CFG["lock_nub_width"]
+LOCK_NUB_THICKNESS = CFG["lock_nub_thickness"]
+LOCK_NUB_SETBACK = CFG["lock_nub_setback"]
 
 DESIGN = CFG["design"]
 DESIGN_SOURCE = DESIGN["source"]
@@ -83,6 +90,9 @@ FACE_COUPON_THICKNESS = CFG["face_coupon_thickness"]
 # Text is generated at this em size and then scaled to fit the face. Large
 # enough that OCC's glyph tolerances are negligible after scaling.
 TEXT_NOMINAL_SIZE = 20.0
+
+# The two demo marks are built on this stamp's face.
+SAMPLE_VARIANT = "medium"
 
 # Centreline artwork is thickened on a grid of this pitch (mm) and the
 # outline read off it to this tolerance (mm). Both are far below what a
@@ -865,6 +875,47 @@ def cut_orientation_groove(body: cq.Workplane, face_size: float, z_top: float,
     return body.cut(cutter)
 
 
+def ring_sector(profile: Sequence[Tuple[float, float]], start_deg: float, end_deg: float) -> cq.Workplane:
+    """
+    A (radius, z) profile swept about the Z axis from one angle to another,
+    angles measured anticlockwise from +X as seen from above.
+    """
+    solid = (cq.Workplane("XZ").polyline(list(profile)).close()
+             .revolve(end_deg - start_deg, (0, 0, 0), (0, 1, 0)))
+    # The revolve starts on the +X side and runs anticlockwise from above.
+    return solid.rotate((0, 0, 0), (0, 0, 1), start_deg)
+
+
+def add_lock_nubs(body: cq.Workplane, face_size: float, body_height: float) -> cq.Workplane:
+    """
+    Two nubs on the stamp's side near the face, left and right of the mark,
+    which turn into the holder's slots. The side toward the face is flat; the
+    side toward the handle slopes at 45 degrees, so it prints unsupported
+    with the stamp face up, and bears on the slot roof with the stamp face down.
+    """
+    p, th = LOCK_NUB_PROTRUSION, LOCK_NUB_THICKNESS
+    flat_z = body_height - LOCK_NUB_SETBACK
+    root_z = flat_z - th - p
+    if LOCK_NUB_SETBACK < FACE_EDGE_CHAMFER:
+        raise ValueError(
+            f"lock_nub_setback {LOCK_NUB_SETBACK} puts the nub on the rim chamfer "
+            f"(face_edge_chamfer {FACE_EDGE_CHAMFER})"
+        )
+    if root_z < WAIST_TOP:
+        raise ValueError(
+            f"the lock nub's root reaches {WAIST_TOP - root_z:.1f} mm into the grip waist: "
+            f"lock_nub_setback {LOCK_NUB_SETBACK} + lock_nub_thickness {th} + lock_nub_protrusion "
+            f"{p} must fit in the {body_height - WAIST_TOP} mm band above waist_top"
+        )
+    r = face_size / 2
+    half = math.degrees(LOCK_NUB_WIDTH / 2 / r)
+    bury = 0.5  # sink the nub into the body so the union is not a knife-edge
+    profile = [(r - bury, flat_z), (r + p, flat_z), (r + p, flat_z - th), (r - bury, root_z - bury)]
+    for centre in (0.0, 180.0):
+        body = body.union(ring_sector(profile, centre - half, centre + half))
+    return body
+
+
 # ---------------------------------------------------------------------------
 # Assembly
 # ---------------------------------------------------------------------------
@@ -903,9 +954,26 @@ def check_one_solid(body: cq.Workplane, what: str) -> cq.Workplane:
     return body
 
 
-def _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
-                 font_kind, font_path, design_file, design_embolden,
-                 stroke_width) -> List[cq.Face]:
+def variant_spec(variant: str, face_size: float = 0.0, stroke_width: float = 0.0,
+                 relief_height: float = 0.0, relief_mode: str = "") -> dict:
+    """One stamp_set row, with any command-line override laid over it."""
+    if variant not in STAMP_SET:
+        raise ValueError(f"no stamp called '{variant}' in stamp_set; it has {sorted(STAMP_SET)}")
+    spec = dict(STAMP_SET[variant])
+    if face_size > 0:
+        spec["face_size"] = face_size
+    if stroke_width > 0:
+        spec["stroke_width"] = stroke_width
+    if relief_height > 0:
+        spec["relief_height"] = relief_height
+    if relief_mode:
+        spec["relief_mode"] = relief_mode
+    return spec
+
+
+def _checked_mark(face_shape, face_size, design_scale, design_source, text, font,
+                  font_kind, font_path, design_file, design_embolden,
+                  stroke_width) -> List[cq.Face]:
     mark = build_mark(face_shape, face_size, design_scale, design_source, text, font,
                       font_kind, font_path, design_file, design_embolden, stroke_width)
     check_mark_on_face(mark, face_shape, face_size)
@@ -913,10 +981,11 @@ def _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
 
 
 def build_face(
+    variant: str,
     face_shape: str = FACE_SHAPE,
-    face_size: float = FACE_SIZE,
-    relief_height: float = RELIEF_HEIGHT,
-    relief_mode: str = RELIEF_MODE,
+    face_size: float = 0.0,
+    relief_height: float = 0.0,
+    relief_mode: str = "",
     design_scale: float = DESIGN_SCALE,
     design_source: str = DESIGN_SOURCE,
     text: str = DESIGN_TEXT,
@@ -926,43 +995,28 @@ def build_face(
     design_file: str = DESIGN_FILE,
     relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
     design_embolden: float = DESIGN_EMBOLDEN,
-    stroke_width: float = STROKE_WIDTH,
+    stroke_width: float = 0.0,
 ) -> cq.Workplane:
-    """A thin plate with the finished face on top: cheap to print, presses into clay."""
-    mark = _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
-                        font_kind, font_path, design_file, design_embolden, stroke_width)
+    """A thin plate with one stamp's finished face on top: cheap to print, presses into clay."""
+    spec = variant_spec(variant, face_size, stroke_width, relief_height, relief_mode)
+    mark = _checked_mark(face_shape, spec["face_size"], design_scale, design_source, text, font,
+                         font_kind, font_path, design_file, design_embolden, spec["stroke_width"])
     t = FACE_COUPON_THICKNESS
-    plate = outline_slab(face_shape, face_size, FACE_CORNER_FILLET, 0, t)
+    if spec["relief_mode"] == "recessed" and spec["relief_height"] >= t:
+        raise ValueError(
+            f"relief_height {spec['relief_height']} would cut through the "
+            f"{t} mm face coupon (face_coupon_thickness)"
+        )
+    plate = outline_slab(face_shape, spec["face_size"], FACE_CORNER_FILLET, 0, t)
     if FACE_EDGE_CHAMFER > 0:
         plate = plate.faces(">Z").edges().chamfer(FACE_EDGE_CHAMFER)
-    plate = apply_mark(plate, mark, t, relief_height, relief_mode, relief_edge_chamfer)
-    return check_one_solid(plate, "face coupon")
+    plate = apply_mark(plate, mark, t, spec["relief_height"], spec["relief_mode"], relief_edge_chamfer)
+    return check_one_solid(plate, f"face coupon '{variant}'")
 
 
-def build_stamp(
-    face_shape: str = FACE_SHAPE,
-    face_size: float = FACE_SIZE,
-    body_height: float = BODY_HEIGHT,
-    waist_depth: float = WAIST_DEPTH,
-    relief_height: float = RELIEF_HEIGHT,
-    relief_mode: str = RELIEF_MODE,
-    design_scale: float = DESIGN_SCALE,
-    design_source: str = DESIGN_SOURCE,
-    text: str = DESIGN_TEXT,
-    font: str = DESIGN_FONT,
-    font_kind: str = DESIGN_FONT_KIND,
-    font_path: str = DESIGN_FONT_PATH,
-    design_file: str = DESIGN_FILE,
-    relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
-    design_embolden: float = DESIGN_EMBOLDEN,
-    stroke_width: float = STROKE_WIDTH,
-) -> cq.Workplane:
-    """The complete stamp: body, grip waist, orientation groove, mark, base preview."""
-    mark = _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
-                        font_kind, font_path, design_file, design_embolden, stroke_width)
-    if relief_mode == "recessed" and relief_height + BASE_PREVIEW_DEPTH >= body_height:
-        raise ValueError("relief_height plus base_preview_depth exceeds body_height")
-
+def stamp_blank(face_shape: str, face_size: float, body_height: float = BODY_HEIGHT,
+                waist_depth: float = WAIST_DEPTH) -> cq.Workplane:
+    """A stamp with everything but its mark: body, grip waist, edge breaks, groove, lock nubs."""
     body = body_solid(face_shape, face_size, body_height, waist_depth)
     if FACE_EDGE_CHAMFER > 0:
         body = body.faces(">Z").edges().chamfer(FACE_EDGE_CHAMFER)
@@ -970,62 +1024,108 @@ def build_stamp(
         body = body.faces("<Z").edges().fillet(BASE_EDGE_FILLET)
     groove_top = body_height - FACE_EDGE_CHAMFER - 2 * ORIENTATION_GROOVE_RADIUS
     body = cut_orientation_groove(body, face_size, groove_top, ORIENTATION_GROOVE_RADIUS)
-    body = apply_mark(body, mark, body_height, relief_height, relief_mode, relief_edge_chamfer)
+    if LOCK_NUB_PROTRUSION > 0 and face_shape == "round":
+        body = add_lock_nubs(body, face_size, body_height)
+    return body
+
+
+def build_stamp(
+    variant: str,
+    face_shape: str = FACE_SHAPE,
+    face_size: float = 0.0,
+    body_height: float = BODY_HEIGHT,
+    waist_depth: float = WAIST_DEPTH,
+    relief_height: float = 0.0,
+    relief_mode: str = "",
+    design_scale: float = DESIGN_SCALE,
+    design_source: str = DESIGN_SOURCE,
+    text: str = DESIGN_TEXT,
+    font: str = DESIGN_FONT,
+    font_kind: str = DESIGN_FONT_KIND,
+    font_path: str = DESIGN_FONT_PATH,
+    design_file: str = DESIGN_FILE,
+    relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
+    design_embolden: float = DESIGN_EMBOLDEN,
+    stroke_width: float = 0.0,
+) -> cq.Workplane:
+    """One complete stamp: body, grip waist, orientation groove, lock nubs, mark, base preview."""
+    spec = variant_spec(variant, face_size, stroke_width, relief_height, relief_mode)
+    size = spec["face_size"]
+    mark = _checked_mark(face_shape, size, design_scale, design_source, text, font,
+                         font_kind, font_path, design_file, design_embolden, spec["stroke_width"])
+    if spec["relief_mode"] == "recessed" and spec["relief_height"] + BASE_PREVIEW_DEPTH >= body_height:
+        raise ValueError("relief_height plus base_preview_depth exceeds body_height")
+
+    body = stamp_blank(face_shape, size, body_height, waist_depth)
+    body = apply_mark(body, mark, body_height, spec["relief_height"], spec["relief_mode"],
+                      relief_edge_chamfer)
 
     if BASE_PREVIEW_DEPTH > 0:
         # Seen from below the X axis appears flipped, so the same mirrored
         # geometry that sits on the face reads un-mirrored on the base — the
         # way the impression will.
         preview = relief_solid(mark, BASE_PREVIEW_DEPTH, 0.0, chamfer_at_top=True)
-        body = body.cut(preview.translate(cq.Vector(0, 0, 0)))
+        body = body.cut(preview)
 
-    return check_one_solid(body, "stamp")
+    return check_one_solid(body, f"stamp '{variant}'")
 
-
-# ---------------------------------------------------------------------------
-# Stage registry — maps CLI names to builder functions
-# ---------------------------------------------------------------------------
 
 def build_sample_art(
     face_shape: str = FACE_SHAPE,
-    face_size: float = FACE_SIZE,
-    relief_height: float = RELIEF_HEIGHT,
-    relief_mode: str = RELIEF_MODE,
+    face_size: float = 0.0,
+    relief_height: float = 0.0,
     design_scale: float = DESIGN_SCALE,
     relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
 ) -> cq.Workplane:
     """The face coupon built from the first demo mark, the leaf in a ring.
 
-    A wrapper rather than a functools.partial because run() passes every
-    declared flag, and --design-source's default would override the partial.
     It takes no design_file on purpose: --design-file belongs to the
     potter's own mark, and this stage always builds the bundled demo.
     """
-    return build_face(face_shape, face_size, relief_height, relief_mode, design_scale,
+    return build_face(SAMPLE_VARIANT, face_shape, face_size, relief_height, "raised", design_scale,
                       design_source="svg", design_file=SAMPLE_ART_FILE,
                       relief_edge_chamfer=relief_edge_chamfer)
 
 
 def build_sample_vase(
     face_shape: str = FACE_SHAPE,
-    face_size: float = FACE_SIZE,
-    relief_height: float = RELIEF_HEIGHT,
-    relief_mode: str = RELIEF_MODE,
+    face_size: float = 0.0,
+    relief_height: float = 0.0,
     design_scale: float = DESIGN_SCALE,
     relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
 ) -> cq.Workplane:
     """The face coupon built from the second demo mark, the vase."""
-    return build_face(face_shape, face_size, relief_height, relief_mode, design_scale,
+    return build_face(SAMPLE_VARIANT, face_shape, face_size, relief_height, "raised", design_scale,
                       design_source="svg", design_file=SAMPLE_VASE_FILE,
                       relief_edge_chamfer=relief_edge_chamfer)
 
 
+# ---------------------------------------------------------------------------
+# Stage registry — maps CLI names to builder functions
+# ---------------------------------------------------------------------------
+
+# build.py reads these names without running the script, so they are spelled
+# out rather than generated from stamp_set; the check below keeps the two in step.
 STAGES = {
-    "face": build_face,
-    "stamp": build_stamp,
+    "face_small": functools.partial(build_face, "small"),
+    "face_medium": functools.partial(build_face, "medium"),
+    "face_large": functools.partial(build_face, "large"),
+    "face_medium_recessed": functools.partial(build_face, "medium_recessed"),
+    "stamp_small": functools.partial(build_stamp, "small"),
+    "stamp_medium": functools.partial(build_stamp, "medium"),
+    "stamp_large": functools.partial(build_stamp, "large"),
+    "stamp_medium_recessed": functools.partial(build_stamp, "medium_recessed"),
     "sample_art": build_sample_art,
     "sample_vase": build_sample_vase,
 }
+
+for _prefix in ("face_", "stamp_"):
+    _staged = {name[len(_prefix):] for name in STAGES if name.startswith(_prefix)}
+    if _staged != set(STAMP_SET):
+        raise ValueError(
+            f"stamp_set in config.json names {sorted(STAMP_SET)} but the {_prefix}* stages "
+            f"in stamp.py name {sorted(_staged)}; they must match"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -1034,15 +1134,15 @@ STAGES = {
 
 PARAMS = {
     "face_shape": (FACE_SHAPE, "round or square", str),
-    "face_size": (FACE_SIZE, "Face diameter or side length"),
+    "face_size": (0.0, "Face diameter or side length; 0 = the stamp's own from stamp_set"),
     "body_height": (BODY_HEIGHT, "Base to face, excluding relief"),
     "waist_depth": (WAIST_DEPTH, "Grip waist recess per side; 0 = straight"),
-    "relief_height": (RELIEF_HEIGHT, "Height of a raised mark or depth of a recessed one"),
-    "relief_mode": (RELIEF_MODE, "raised or recessed", str),
+    "relief_height": (0.0, "Height of a raised mark or depth of a recessed one; 0 = the stamp's own"),
+    "relief_mode": ("", "raised or recessed; empty = the stamp's own", str),
     "relief_edge_chamfer": (RELIEF_EDGE_CHAMFER, "Chamfer on the relief's outer edges; 0 = sharp"),
     "design_scale": (DESIGN_SCALE, "Fraction of the available face the mark fills"),
     "design_embolden": (DESIGN_EMBOLDEN, "Thicken every stroke by this much per side; 0 = as drawn"),
-    "stroke_width": (STROKE_WIDTH, "Line width given to centreline artwork, mm on the stamp"),
+    "stroke_width": (0.0, "Line width given to centreline artwork, mm; 0 = the stamp's own"),
     "design_source": (DESIGN_SOURCE, "text, svg or dxf", str),
     "text": (DESIGN_TEXT, "Text of the mark (design_source text)", str),
     "font": (DESIGN_FONT, "Installed font family (design_source text)", str),

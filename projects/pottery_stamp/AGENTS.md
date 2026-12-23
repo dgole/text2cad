@@ -7,6 +7,13 @@ pressed into leather-hard clay to sign a piece. The body and the mark are
 independent, so one project serves any potter: change `design` in
 `config.json` and nothing else moves.
 
+It is a **set**, not one stamp. Each row of `stamp_set` in `config.json`
+is a stamp with its own face size, line width and relief, built by
+`stamp.py`, and `holder.py` builds a tray with a pocket for each row. The
+present set is three sizes of the raised mark for small, everyday and
+large pieces, plus a recessed one that leaves the mark standing proud of
+the clay.
+
 **The mark** comes from one of three sources, chosen by `design.source`:
 
 - `text` — any string in any font installed on the machine (by family
@@ -44,6 +51,46 @@ groove up the side on the design's top (+Y) side so the stamp goes into
 the clay the right way up. The base carries an engraved copy of the mark
 that reads the way the impression will: hold the stamp up and read its
 bottom to see what it prints.
+
+**The holder** is an open tray the stamps stand in face down. Face down
+is the point: the readable copy of the mark in each base faces up, so a
+full tray shows the mark the right way round on every stamp, and the
+relief is protected underneath. A pocket swallows only the full-diameter
+band below the grip waist, leaving the waist clear to pick the stamp up
+by. The stamp rests on its rim on a ledge and a raised mark hangs free in
+a well below it; a recessed stamp gets a flat floor. All ledges are at
+one height, so the stamps stand level. Pocket positions, sizes and labels
+all come from `stamp_set`, so the holder follows the set.
+
+**The quarter-turn lock** makes the tray portable. Each stamp has two
+nubs on its side wall near the face, left and right of the mark, and each
+pocket wall has two L-shaped slots: a mouth at the front and one at the
+back, open at the top, each leading into a run a quarter of the way round
+clockwise. Drop the stamp in with its nubs in the mouths, turn it
+clockwise to the stop, and it cannot lift out; at the stop the mark is
+upright, so the lock is also the orientation key. Three things about its
+shape are deliberate:
+
+- *Nubs on the stamp, slots in the tray*, not the other way round. A
+  stamp goes in face first, so whatever the tray's feature engages must
+  run out to the face end. Slots in the stamp would notch the face rim,
+  which shows in the clay on a recessed stamp; nubs set back from the
+  face touch nothing.
+- *Both bearing faces slope at 45 degrees.* The surface that carries the
+  load is an overhang on both parts as printed, the nub's underside and
+  the slot's roof. Sloped, both print without support and meet as a cone,
+  like a thread flank.
+- *The roof ramps down along the turn*, by `lock_ramp_drop`, ending in an
+  interference of `lock_preload`, so the last 15 degrees or so clamp the
+  stamp onto its ledge like a jar lid. Without that it would rattle and
+  could turn itself loose. Because the roof is a cone, the drop shows up
+  as a change in XY, which the printer resolves far better than a height.
+
+`lock_preload` and the clearances are untested guesses. The two
+`lock_coupon_*` stages settle them for about 14 g, before any full stamp
+is printed: see the stages table. `lock_nub_protrusion` 0 turns the lock off: plain
+stamps, plain pockets, and a half-round notch at the back of each pocket
+that pairs with the stamp's orientation groove as a visual cue.
 
 **Print orientation:** base down, face up, no supports. The waist flares
 back out at 45 degrees, the groove is vertical, and the mark is the last
@@ -97,11 +144,15 @@ changes; `--check-dir renders` writes an overlay of trace against photo
 and the same line at three widths. It needs macOS (`sips` decodes the
 photo) and lives in `tools/` so `build.py` does not treat it as a part.
 
-**Current draft:** this mark at `stroke_width` 1.0 on a 30 mm round face.
-The mark comes out 19 mm across with the line 1.4 times heavier than she
-drew it; faithful weight would be 0.72 mm at this size. Its three loops
-are all large (10 to 18 mm² open area), with no tight curls to fill in,
-which is why it prints and stamps so readily. Not yet printed.
+**Line weight across the set.** Faithful weight is 4% of the mark's
+width, which is too thin to print at stamp sizes, so every stamp draws the
+line heavier than she did: about 1.6 times on the small one, easing to 1.2
+times on the large. The mark has three enclosed loops and no tight curls,
+which is why it prints and stamps so readily; on the small stamp the
+tightest loop is about 0.8 mm across, the one place the set is near the
+nozzle's limit. The recessed stamp is shallower and wider-lined than the
+raised ones, on the reasoning that clay releases from a groove about as
+deep as it is wide. None of the set is printed yet.
 
 **Test prints (December 2026).** Face coupons in several fonts all
 printed and pressed cleanly, script included, with every detail coming
@@ -119,22 +170,26 @@ placed by nested transforms).
 
 | Stage | What it produces | What to check |
 |-------|-----------------|---------------|
-| `face` | A thin plate with the finished face on top: rim chamfer and mark, nothing else | Press it into a slab of clay. Does the line read, do the loops stay open, does it release cleanly? `stroke_width` and `face_size` are the two dials |
+| `face_<name>` | One per stamp in the set. A thin plate with that stamp's finished face on top: rim chamfer and mark, nothing else | Press it into a slab of clay. Does the line read, do the loops stay open, does it release cleanly? The stamp's `stroke_width` and `face_size` are the two dials. Print `face_small` first: it has the tightest loop |
 | `sample_art` | The same plate with the first demo mark, the leaf in a ring. Always builds the bundled file, whatever `design.file` says | Nothing to check on your own mark; it keeps the filled-shape importer under the build check |
 | `sample_vase` | The same plate with the second demo mark, the vase. Always builds the bundled file, whatever `design.file` says | Nothing to check on your own mark; it is a second look at what artwork can do, and keeps more of the importer under the build check |
-| `stamp` | The complete stamp | Grip comfort (waist position and depth), that the groove falls under your thumb, and that the base preview reads correctly |
+| `stamp_<name>` | One per stamp in the set. The complete stamp | Grip comfort (waist position and depth), that the groove falls under your thumb, and that the base preview reads correctly |
+| `lock_coupon_ring` and `lock_coupon_plug` (from `holder.py`) | **Print these before any stamp or the tray.** One tray pocket on its own, cut by the same code as the tray's, and the face end of a stamp: band, nubs, and a stub of waist to turn it by. Sized for the `lock_coupon_stamp` row; `--coupon-stamp medium` builds another size. Print the plug as exported, stub on the bed | Stand the plug nubs-down over the ring with the nubs above the slot mouths. (1) Does it drop to the ledge? If not, `holder_pocket_clearance` or `lock_slot_clearance` is too small. (2) Does it turn freely for most of the quarter turn and then tighten? Tight from the start means the slot roof printed low: raise `lock_ramp_drop`. (3) At the stop, does it hold when the ring is turned over and shaken, and still undo by hand? Falls out or rattles: raise `lock_preload`. Will not reach the stop, or needs pliers to undo: lower it. (4) Did the nubs' sloped undersides and the slot roofs print cleanly without support? (5) The short groove on the plug's side should end up at the back, opposite the mouth it did not come in through |
+| `holder` (from `holder.py`) | The tray | Each stamp drops in face down with its nubs in the slot mouths, turns clockwise a quarter turn, tightens over the last few degrees and stops with the mark upright; locked, the tray can be turned over. Too loose or too tight at the stop is `lock_preload`; binding on the way in is `holder_pocket_clearance` or `lock_slot_clearance` |
 
 Each stage exports to `output/<project_name>_<stage>.stl`.
 
-Try fonts and marks without touching config, sending them to a scratch
+`face_size`, `stroke_width`, `relief_height` and `relief_mode` belong to
+each stamp, so their flags default to "the stamp's own" and override it
+for one run. Try sizes, fonts and marks without touching config, sending them to a scratch
 directory so they don't clutter the viewer:
 
 ```bash
-python stamp.py face --text "JM" --font Rockwell --font-kind bold
-python stamp.py face --font-path "/System/Library/Fonts/Supplemental/Savoye LET.ttc" --design-embolden 0.3 --relief-edge-chamfer 0
-python stamp.py face --stroke-width 0.8
-python stamp.py face --design-source text --text "LG" --font Futura --font-kind bold
-python stamp.py stamp --face-shape square --face-size 28 --relief-mode recessed
+python stamp.py face_medium --stroke-width 0.8
+python stamp.py face_small --face-size 22
+python stamp.py face_medium --design-source text --text "JM" --font Rockwell --font-kind bold
+python stamp.py face_medium --design-source text --font-path "/System/Library/Fonts/Supplemental/Savoye LET.ttc" --design-embolden 0.3
+python stamp.py stamp_large --face-shape square --relief-mode recessed
 ```
 
 ## Parameters

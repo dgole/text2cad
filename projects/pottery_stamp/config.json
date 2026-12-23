@@ -1,10 +1,16 @@
 {
     "_comment": "Potter's mark stamp: a hand-held body with the maker's mark on one end face, mirrored so the impression in clay reads correctly. Prints face-up (handle on the bed) with no supports. PLA. All dimensions in mm.",
 
+    "_stamp_set": "The stamps in the set. Each row is built as stamp_<name> with a face_<name> test coupon, and gets a pocket in the holder, in this order. face_size: diameter of a round face or side of a square one; the body has the same outline. stroke_width: line width given to centreline artwork (svg paths with fill none), in mm on the finished stamp whatever size the mark is scaled to; filled shapes and text ignore it. relief_mode: raised stands the mark proud so it presses INTO the clay, recessed sinks it into the face so it leaves a raised mark. relief_height: how far it stands or sinks. label: debossed in front of its holder pocket. Adding or renaming a row also needs its two stages in STAGES in stamp.py.",
+    "stamp_set": {
+        "small":           {"face_size": 20.0, "stroke_width": 0.7, "relief_mode": "raised",   "relief_height": 1.8, "label": "20"},
+        "medium":          {"face_size": 30.0, "stroke_width": 1.0, "relief_mode": "raised",   "relief_height": 1.8, "label": "30"},
+        "large":           {"face_size": 40.0, "stroke_width": 1.2, "relief_mode": "raised",   "relief_height": 1.8, "label": "40"},
+        "medium_recessed": {"face_size": 30.0, "stroke_width": 1.2, "relief_mode": "recessed", "relief_height": 1.2, "label": "30R"}
+    },
+
     "_face_shape": "round or square. A square face gets face_corner_fillet on its vertical corners.",
     "face_shape": "round",
-    "_face_size": "Diameter of a round face, or side length of a square one. The body has the same outline.",
-    "face_size": 30.0,
     "face_corner_fillet": 4.0,
     "_face_edge_chamfer": "Chamfer around the rim of the stamping face so the body edge doesn't mark the clay before the relief does. 0 = none.",
     "face_edge_chamfer": 1.0,
@@ -22,10 +28,6 @@
     "_orientation_groove_radius": "Vertical groove down the side on the design's TOP (+Y) side, so the stamp goes into the clay the right way up. 0 = none.",
     "orientation_groove_radius": 1.5,
 
-    "_relief_height": "How far the mark stands above the face (raised) or sinks into it (recessed).",
-    "relief_height": 1.8,
-    "_relief_mode": "raised: the mark stands proud and presses INTO the clay. recessed: the mark is sunk into the face and leaves a raised mark on the clay.",
-    "relief_mode": "raised",
     "_relief_edge_chamfer": "Chamfer on the relief's outer edges (the tips of a raised mark, the mouth of a recessed one). 0 = sharp, which the test prints preferred. Above 0 it must be well under half the thinnest stroke, and script fonts and centreline artwork cannot take one at all.",
     "relief_edge_chamfer": 0.0,
     "_mirror_design": "Mirror the design left-right on the face so the impression reads correctly. Set false only for a mark meant to read on the stamp itself.",
@@ -38,9 +40,6 @@
 
     "_design_embolden": "Thickens every stroke of the mark by this much per side, after scaling, and closes up holes by the same amount. For light or script fonts whose hairlines are too thin to print; the mark is scaled down a little to make room, so it still fits the margin. 0 = as drawn.",
     "design_embolden": 0.0,
-
-    "_stroke_width": "Line width given to centreline artwork (SVG paths with fill none), in mm on the finished stamp. It stays this wide whatever size the mark is scaled to, and the mark is scaled to leave room for it. Filled shapes and text ignore it.",
-    "stroke_width": 1.0,
 
     "_base_preview_depth": "Depth of a copy of the mark engraved into the base, reading the way the impression will, so the mark can be checked without pressing it. 0 = none.",
     "base_preview_depth": 0.6,
@@ -61,5 +60,48 @@
     "sample_vase_file": "artwork/sample_vase.svg",
 
     "_face_coupon_thickness": "Plate thickness of the face test stages.",
-    "face_coupon_thickness": 3.0
+    "face_coupon_thickness": 3.0,
+
+    "_lock": "Quarter-turn lock between each stamp and its holder pocket. Two nubs stand out of the stamp's side near the face, to the left and right of the mark. Each pocket wall has two L-shaped slots: drop the stamp in with its nubs in the slot mouths at the front and back, then turn it clockwise a quarter turn to the stop. The slot roof ramps down along the turn, so the last few degrees press the stamp onto its ledge and hold it there. At the stop the mark is upright. lock_nub_protrusion 0 builds plain stamps and plain pockets.",
+    "lock_nub_protrusion": 1.5,
+    "_lock_nub_width": "Along the stamp's circumference.",
+    "lock_nub_width": 4.0,
+    "_lock_nub_thickness": "Along the stamp's axis, at the nub's tip. The root is thicker by the protrusion: the side facing the handle slopes at 45 degrees so it prints without support, and that slope is what bears on the slot roof.",
+    "lock_nub_thickness": 1.5,
+    "_lock_nub_setback": "From the stamping face to the nub's flat side.",
+    "lock_nub_setback": 2.5,
+    "_lock_slot_clearance": "Gap under a nub and beside it in the slot mouth. The radial gap is holder_pocket_clearance.",
+    "lock_slot_clearance": 0.3,
+    "_lock_ramp_drop": "How far the slot roof comes down over the quarter turn.",
+    "lock_ramp_drop": 0.6,
+    "_lock_preload": "Interference between nub and slot roof at the stop; this is what holds the stamp. UNTESTED: a fit coupon should set it.",
+    "lock_preload": 0.1,
+
+    "_lock_coupon": "A cheap test of the lock's fit before any full stamp is printed: one holder pocket cut exactly as the tray's (lock_coupon_ring) and the face end of a stamp with its nubs and a stub of waist to turn it by (lock_coupon_plug). lock_coupon_stamp names the stamp_set row they are sized for; the smallest is the cheapest print and the tightest geometry.",
+    "lock_coupon_stamp": "small",
+    "_lock_coupon_plug_height": "How much of the stamp's face end the plug keeps. It must be more than the band below the waist so there is something to grip.",
+    "lock_coupon_plug_height": 20.0,
+    "_lock_coupon_ring_wall": "Material left round the pocket.",
+    "lock_coupon_ring_wall": 4.0,
+
+    "_holder": "An open tray the set stands in, face down, so each stamp shows the readable mark engraved in its base and its relief is protected. One round pocket per stamp_set row, left to right.",
+    "_holder_pocket_depth": "How much of the stamp the pocket swallows. It must stay within the full-diameter band below the grip waist (body_height minus waist_top), so the waist is left clear to pick the stamp up by.",
+    "holder_pocket_depth": 8.0,
+    "_holder_pocket_clearance": "Gap per side between a stamp and its pocket wall. Rule-of-thumb sliding fit; the tolerance coupons have not been measured yet.",
+    "holder_pocket_clearance": 0.4,
+    "_holder_pocket_lead_in": "45-degree chamfer at each pocket mouth so a stamp finds its way in.",
+    "holder_pocket_lead_in": 0.8,
+    "_holder_well_clearance": "Each stamp rests on its rim on a ledge; a raised mark hangs in a well below. This is the gap left around the mark and under it.",
+    "holder_well_clearance": 0.5,
+    "holder_floor": 1.6,
+    "_holder_gap": "Wall between neighbouring pockets.",
+    "holder_gap": 6.0,
+    "_holder_margin": "Wall between a pocket and the tray's edge.",
+    "holder_margin": 6.0,
+    "_holder_label_strip": "Depth of the band in front of the pockets that carries the labels.",
+    "holder_label_strip": 9.0,
+    "holder_label_size": 5.0,
+    "holder_label_depth": 0.6,
+    "holder_corner_fillet": 6.0,
+    "holder_top_edge_chamfer": 1.0
 }

@@ -1055,7 +1055,71 @@
     "triangles": 157042,
     "volume": 140125.0036501526
   },
-  "projects/pottery_stamp/stamp.py::face#pottery_stamp_face.stl": {
+  "projects/pottery_stamp/holder.py::holder#pottery_stamp_holder.stl": {
+    "area": 25865.520017004055,
+    "bbox_max": [
+      76.5999984741211,
+      27.899999618530273,
+      11.899999618530273
+    ],
+    "bbox_min": [
+      -76.5999984741211,
+      -27.899999618530273,
+      0.0
+    ],
+    "sha256": "ca806d93b2d68a0a6aa131a990dc610b7c0f4f2d4b72f4c02ed704b911a245fb",
+    "triangles": 22858,
+    "volume": 70836.2797866979
+  },
+  "projects/pottery_stamp/holder.py::lock_coupon_plug#pottery_stamp_lock_coupon_plug.stl": {
+    "area": 1657.4852019530945,
+    "bbox_max": [
+      11.497160911560059,
+      9.997699737548828,
+      20.0
+    ],
+    "bbox_min": [
+      -11.5,
+      -9.998708724975586,
+      0.0
+    ],
+    "sha256": "42587c10eaa7a00dab6f0215fc684a078fbf838c9aa16002c5bd2417afc3f2b2",
+    "triangles": 2082,
+    "volume": 4911.69047239042
+  },
+  "projects/pottery_stamp/holder.py::lock_coupon_ring#pottery_stamp_lock_coupon_ring.stl": {
+    "area": 3658.6845940293574,
+    "bbox_max": [
+      14.399999618530273,
+      14.399999618530273,
+      11.899999618530273
+    ],
+    "bbox_min": [
+      -14.399999618530273,
+      -14.399999618530273,
+      0.0
+    ],
+    "sha256": "f98400dbef8e445b81fa0494c33378868bef26a7d4de6ab374ca760a56df55cb",
+    "triangles": 2786,
+    "volume": 6298.715640586171
+  },
+  "projects/pottery_stamp/stamp.py::face_large#pottery_stamp_face_large.stl": {
+    "area": 3273.3778172601114,
+    "bbox_max": [
+      20.0,
+      19.993783950805664,
+      4.800000190734863
+    ],
+    "bbox_min": [
+      -20.0,
+      -19.993783950805664,
+      0.0
+    ],
+    "sha256": "da44056f1f8cb9aab8f86dc4fcbb979d7d8e35185f1628a852ee852f73cb4ca4",
+    "triangles": 3772,
+    "volume": 3989.6254768429526
+  },
+  "projects/pottery_stamp/stamp.py::face_medium#pottery_stamp_face_medium.stl": {
     "area": 1962.0541126339208,
     "bbox_max": [
       15.0,
@@ -1070,6 +1134,38 @@
     "sha256": "083ed217c39325f526daf8aaa29117b3e6db3671caca34cd7f08300ca7a3a5f2",
     "triangles": 3364,
     "volume": 2240.3291506845444
+  },
+  "projects/pottery_stamp/stamp.py::face_medium_recessed#pottery_stamp_face_medium_recessed.stl": {
+    "area": 1849.6248174628026,
+    "bbox_max": [
+      15.0,
+      14.99533748626709,
+      3.0
+    ],
+    "bbox_min": [
+      -15.0,
+      -14.99533748626709,
+      0.0
+    ],
+    "sha256": "d6f8655f08a9fd4e7d9d872f257b34f44a6d00a008c2ab2416738c289fa22a39",
+    "triangles": 3332,
+    "volume": 1942.278898692361
+  },
+  "projects/pottery_stamp/stamp.py::face_small#pottery_stamp_face_small.stl": {
+    "area": 968.2690620591197,
+    "bbox_max": [
+      10.0,
+      9.996891975402832,
+      4.800000190734863
+    ],
+    "bbox_min": [
+      -10.0,
+      -9.996891975402832,
+      0.0
+    ],
+    "sha256": "880399d034518ffc5d4688f778586dad16c26b25acc62d1149a98c22e8194581",
+    "triangles": 2774,
+    "volume": 980.7121705638065
   },
   "projects/pottery_stamp/stamp.py::sample_art#pottery_stamp_sample_art.stl": {
     "area": 2023.2424431141417,
@@ -1103,21 +1199,69 @@
     "triangles": 8732,
     "volume": 2456.7364430554485
   },
-  "projects/pottery_stamp/stamp.py::stamp#pottery_stamp_stamp.stl": {
-    "area": 5392.5828183001295,
+  "projects/pottery_stamp/stamp.py::stamp_large#pottery_stamp_stamp_large.stl": {
+    "area": 7996.193634113857,
     "bbox_max": [
-      15.0,
+      21.49570083618164,
+      20.0,
+      41.79999923706055
+    ],
+    "bbox_min": [
+      -21.49570083618164,
+      -19.996994018554688,
+      0.0
+    ],
+    "sha256": "008015f90a359a59fcee00eb36dac7678babbaa75ad9e88606d7081fd7a81fc4",
+    "triangles": 24106,
+    "volume": 44270.45231292103
+  },
+  "projects/pottery_stamp/stamp.py::stamp_medium#pottery_stamp_stamp_medium.stl": {
+    "area": 5425.694860916788,
+    "bbox_max": [
+      16.5,
       14.996997833251953,
       41.79999923706055
     ],
     "bbox_min": [
-      -15.0,
+      -16.5,
       -15.0,
       0.0
     ],
-    "sha256": "782d2d06407a9ff4cbde214f6f1e7a2ea58c29c1f605cb97bb07130aa7c6a276",
-    "triangles": 26008,
-    "volume": 23815.885255662157
+    "sha256": "8c143d9c6825b1fb50269ccc9366e86bcddca919edeb9ee8efa178577e677192",
+    "triangles": 26128,
+    "volume": 23844.000080499325
+  },
+  "projects/pottery_stamp/stamp.py::stamp_medium_recessed#pottery_stamp_stamp_medium_recessed.stl": {
+    "area": 5310.835459003992,
+    "bbox_max": [
+      16.5,
+      14.996997833251953,
+      40.0
+    ],
+    "bbox_min": [
+      -16.5,
+      -15.0,
+      0.0
+    ],
+    "sha256": "294842a885c2ac5a2bc776cebbf983c629a472a3f3a515219596f1e84272c76d",
+    "triangles": 26064,
+    "volume": 23535.83343020837
+  },
+  "projects/pottery_stamp/stamp.py::stamp_small#pottery_stamp_stamp_small.stl": {
+    "area": 3173.944864807516,
+    "bbox_max": [
+      11.497160911560059,
+      9.997699737548828,
+      41.79999923706055
+    ],
+    "bbox_min": [
+      -11.5,
+      -10.0,
+      0.0
+    ],
+    "sha256": "ecb8a1ce6ceb83a450bebf1bb78ff8fe1f3c05b95f656287fd93e0b772e897e3",
+    "triangles": 24554,
+    "volume": 9711.038206722784
   },
   "projects/rotating_bezel/part.py::bezel#rotating_bezel_bezel.stl": {
     "area": 4045.470623045791,
