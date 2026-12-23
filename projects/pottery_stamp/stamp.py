@@ -11,6 +11,7 @@ Usage:
     python stamp.py face                      # thin face coupon: test the mark in clay
     python stamp.py stamp                     # the full stamp
     python stamp.py sample_art                # face coupon built from artwork/sample_mark.svg
+    python stamp.py sample_vase               # face coupon built from artwork/sample_vase.svg
     python stamp.py stamp --text "JM" --font "Baskerville" --font-kind regular
     python stamp.py stamp --design-source svg --design-file artwork/my_logo.svg
     python stamp.py stamp --face-shape square --face-size 28
@@ -29,6 +30,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 import cadquery as cq  # noqa: E402
+import numpy as np  # noqa: E402
 from OCP.BRepClass import BRepClass_FaceClassifier  # noqa: E402
 from OCP.gp import gp_Pnt  # noqa: E402
 from OCP.TopAbs import TopAbs_IN, TopAbs_ON  # noqa: E402
@@ -62,6 +64,8 @@ MIRROR_DESIGN = CFG["mirror_design"]
 
 DESIGN_MARGIN = CFG["design_margin"]
 DESIGN_SCALE = CFG["design_scale"]
+DESIGN_EMBOLDEN = CFG["design_embolden"]
+STROKE_WIDTH = CFG["stroke_width"]
 BASE_PREVIEW_DEPTH = CFG["base_preview_depth"]
 
 DESIGN = CFG["design"]
@@ -72,11 +76,19 @@ DESIGN_FONT_KIND = DESIGN["font_kind"]
 DESIGN_FONT_PATH = DESIGN["font_path"]
 DESIGN_FILE = DESIGN["file"]
 
+SAMPLE_ART_FILE = CFG["sample_art_file"]
+SAMPLE_VASE_FILE = CFG["sample_vase_file"]
 FACE_COUPON_THICKNESS = CFG["face_coupon_thickness"]
 
 # Text is generated at this em size and then scaled to fit the face. Large
 # enough that OCC's glyph tolerances are negligible after scaling.
 TEXT_NOMINAL_SIZE = 20.0
+
+# Centreline artwork is thickened on a grid of this pitch (mm) and the
+# outline read off it to this tolerance (mm). Both are far below what a
+# 0.4 mm nozzle can show.
+STROKE_GRID = 0.02
+STROKE_TOLERANCE = 0.004
 
 
 
@@ -210,8 +222,14 @@ def _arc_points(p0: Point, rx: float, ry: float, rot_deg: float, large: bool, sw
     return out
 
 
-def _parse_path(d: str) -> List[List[Segment]]:
-    """Path data -> list of subpaths, each a list of segments, each closed."""
+def _parse_path(d: str, close_open: bool = True) -> List[List[Segment]]:
+    """
+    Path data -> list of subpaths, each a list of segments.
+
+    Filled shapes are closed whether or not the path says Z, as a renderer
+    would fill them. With close_open False a subpath stays open unless it
+    ends in Z, which is what a centreline needs.
+    """
     tokens = _PATH_TOKEN.findall(d)
     paths: List[List[Segment]] = []
     cur: List[Segment] = []
@@ -221,10 +239,10 @@ def _parse_path(d: str) -> List[List[Segment]]:
     cmd = ""
     i = 0
 
-    def close():
+    def close(explicit: bool) -> None:
         nonlocal cur
         if cur:
-            if math.hypot(pos[0] - start[0], pos[1] - start[1]) > 1e-9:
+            if (explicit or close_open) and math.hypot(pos[0] - start[0], pos[1] - start[1]) > 1e-9:
                 cur.append(("L", pos, start))
             paths.append(cur)
         cur = []
@@ -238,7 +256,7 @@ def _parse_path(d: str) -> List[List[Segment]]:
             cmd = tok
             i += 1
             if cmd in "Zz":
-                close()
+                close(True)
                 pos = start
                 last_ctrl = None
                 continue
@@ -253,7 +271,7 @@ def _parse_path(d: str) -> List[List[Segment]]:
         ox, oy = pos if cmd.islower() else (0.0, 0.0)
 
         if upper == "M":
-            close()
+            close(False)
             pos = start = (ox + args[0], oy + args[1])
             cmd = "l" if cmd.islower() else "L"  # further pairs are implicit linetos
             last_ctrl = None
@@ -288,7 +306,7 @@ def _parse_path(d: str) -> List[List[Segment]]:
             end = (ox + args[5], oy + args[6])
             cur.append(("A", pos, args[0], args[1], args[2], bool(args[3]), bool(args[4]), end))
             pos, last_ctrl = end, None
-    close()
+    close(False)
     return paths
 
 
@@ -314,10 +332,29 @@ def _rect_segments(x: float, y: float, w: float, h: float, rx: float, ry: float)
     return segs
 
 
-def _polygon_segments(points_attr: str) -> List[Segment]:
+def _polygon_segments(points_attr: str, closed: bool = True) -> List[Segment]:
     nums = [float(x) for x in re.findall(_NUM, points_attr)]
     pts = list(zip(nums[0::2], nums[1::2]))
-    return [("L", pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))]
+    return [("L", pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts) if closed else len(pts) - 1)]
+
+
+def _flatten(segments: Sequence[Segment], m: Matrix, samples: int = 8) -> np.ndarray:
+    """A run of segments as one polyline, (N, 2), in the transformed plane."""
+    pts: List[Point] = [segments[0][1]]
+    for seg in segments:
+        if seg[0] == "L":
+            pts.append(seg[2])
+        elif seg[0] == "C":
+            (x0, y0), (x1, y1), (x2, y2), (x3, y3) = seg[1:]
+            for i in range(1, samples + 1):
+                t = i / samples
+                u = 1 - t
+                pts.append((u ** 3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t ** 3 * x3,
+                            u ** 3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y3))
+        else:
+            p0, rx, ry, rot, large, sweep, p1 = seg[1:]
+            pts.extend(_arc_points(p0, rx, ry, rot, large, sweep, p1, 2 * samples))
+    return np.array([_mat_apply(m, q) for q in pts])
 
 
 def _edge(seg: Segment, m: Matrix) -> Optional[cq.Edge]:
@@ -369,44 +406,76 @@ def _ellipse_wire(cx: float, cy: float, rx: float, ry: float, m: Matrix) -> cq.W
     return cq.Wire.assembleEdges([cq.Edge.makeSpline(pts, periodic=True)])
 
 
-def svg_wires(path: Path) -> List[cq.Wire]:
-    """Closed wires from an SVG file, y flipped so the mark reads as drawn."""
+def _fill(el: ET.Element, inherited: str) -> str:
+    """An element's fill: its style, else its attribute, else its parent's."""
+    for part in el.get("style", "").split(";"):
+        name, _, value = part.partition(":")
+        if name.strip() == "fill" and value.strip():
+            return value.strip()
+    return el.get("fill", inherited).strip()
+
+
+def svg_artwork(path: Path) -> Tuple[List[cq.Wire], List[np.ndarray]]:
+    """
+    Everything drawn in an SVG file, y flipped so the mark reads as drawn.
+
+    Filled shapes come back as closed wires. Shapes with fill="none" are
+    centrelines: polylines to be given a width later, open unless the path
+    closes itself. The stroke-width in the file is ignored; the stamp sets
+    its own in millimetres.
+    """
     root = ET.parse(str(path)).getroot()
     wires: List[cq.Wire] = []
+    lines: List[np.ndarray] = []
 
     def num(el: ET.Element, name: str, default: float = 0.0) -> float:
         v = el.get(name)
         return float(re.match(_NUM, v).group(0)) if v else default
 
-    def visit(el: ET.Element, m: Matrix) -> None:
+    def visit(el: ET.Element, m: Matrix, fill: str) -> None:
         tag = el.tag.replace(_SVG_NS, "")
         if tag in ("defs", "clipPath", "mask", "metadata", "title", "desc", "style"):
             return
         m = _mat_mul(m, _parse_transform(el.get("transform")))
+        fill = _fill(el, fill)
+        unfilled = fill == "none"
         outlines: List[List[Segment]] = []
+        ellipse: Optional[Tuple[float, float, float, float]] = None
         if tag == "path":
-            outlines = _parse_path(el.get("d", ""))
+            outlines = _parse_path(el.get("d", ""), close_open=not unfilled)
         elif tag == "rect":
             outlines = [_rect_segments(num(el, "x"), num(el, "y"), num(el, "width"),
                                        num(el, "height"), num(el, "rx"), num(el, "ry"))]
         elif tag == "circle":
-            r = num(el, "r")
-            wires.append(_ellipse_wire(num(el, "cx"), num(el, "cy"), r, r, m))
+            ellipse = (num(el, "cx"), num(el, "cy"), num(el, "r"), num(el, "r"))
         elif tag == "ellipse":
-            wires.append(_ellipse_wire(num(el, "cx"), num(el, "cy"), num(el, "rx"), num(el, "ry"), m))
+            ellipse = (num(el, "cx"), num(el, "cy"), num(el, "rx"), num(el, "ry"))
         elif tag in ("polygon", "polyline"):
-            outlines = [_polygon_segments(el.get("points", ""))]
+            outlines = [_polygon_segments(el.get("points", ""),
+                                          closed=tag == "polygon" or not unfilled)]
+        if ellipse and unfilled:
+            cx, cy, rx, ry = ellipse
+            ring = [(cx + rx * math.cos(2 * math.pi * i / 96), cy + ry * math.sin(2 * math.pi * i / 96))
+                    for i in range(97)]
+            lines.append(np.array([_mat_apply(m, q) for q in ring]))
+        elif ellipse:
+            wires.append(_ellipse_wire(*ellipse, m))
         for segs in outlines:
-            w = _wire(segs, m)
-            if w is not None:
-                wires.append(w)
+            if not segs:
+                continue
+            if unfilled:
+                lines.append(_flatten(segs, m))
+            else:
+                w = _wire(segs, m)
+                if w is not None:
+                    wires.append(w)
         for child in el:
-            visit(child, m)
+            visit(child, m, fill)
 
-    visit(root, _FLIP_Y)
-    if not wires:
-        raise ValueError(f"{path}: no closed outlines found")
-    return wires
+    visit(root, _FLIP_Y, "black")
+    if not wires and not lines:
+        raise ValueError(f"{path}: nothing drawn in it that the importer can read")
+    return wires, lines
 
 
 def dxf_wires(path: Path) -> List[cq.Wire]:
@@ -456,9 +525,12 @@ def nest_wires(wires: Sequence[cq.Wire]) -> List[cq.Face]:
 # The mark: faces in the XY plane, scaled and centred to fit the face
 # ---------------------------------------------------------------------------
 
-def design_faces(source: str, text: str, font: str, font_kind: str, font_path: str,
-                 design_file: str) -> List[cq.Face]:
-    """The mark as flat faces at z=0, reading correctly from +Z, at native size."""
+def design_artwork(source: str, text: str, font: str, font_kind: str, font_path: str,
+                   design_file: str) -> Tuple[List[cq.Face], List[np.ndarray]]:
+    """
+    The mark at native size, reading correctly from +Z: filled shapes as flat
+    faces at z=0, and centrelines as (N, 2) polylines still waiting for a width.
+    """
     if source == "text":
         if not text:
             raise ValueError("design.text is empty")
@@ -466,7 +538,7 @@ def design_faces(source: str, text: str, font: str, font_kind: str, font_path: s
             text, TEXT_NOMINAL_SIZE, 1.0, font=font, kind=font_kind,
             fontPath=font_path or None, halign="center", valign="center",
         )
-        return [f.translate(cq.Vector(0, 0, -1.0)) for f in body.faces(">Z").vals()]
+        return [f.translate(cq.Vector(0, 0, -1.0)) for f in body.faces(">Z").vals()], []
 
     path = Path(design_file)
     if not path.is_absolute():
@@ -474,36 +546,217 @@ def design_faces(source: str, text: str, font: str, font_kind: str, font_path: s
     if not path.exists():
         raise FileNotFoundError(f"design file not found: {path}")
     if source == "svg":
-        return nest_wires(svg_wires(path))
+        wires, lines = svg_artwork(path)
+        return nest_wires(wires), lines
     if source == "dxf":
-        return nest_wires(dxf_wires(path))
+        return nest_wires(dxf_wires(path)), []
     raise ValueError(f"design.source must be text, svg or dxf, not '{source}'")
 
 
-def fit_faces(faces: Sequence[cq.Face], face_shape: str, face_size: float,
-              margin: float, scale: float) -> List[cq.Face]:
-    """Centre the faces on the origin and scale them to fill the available face."""
-    avail = face_size - 2 * margin
-    if avail <= 0:
-        raise ValueError(f"design_margin {margin} leaves no room on a {face_size} face")
-    bb = cq.Compound.makeCompound(faces).BoundingBox()
-    cx, cy = bb.center.x, bb.center.y
-    centred = [f.translate(cq.Vector(-cx, -cy, 0)) for f in faces]
+def fit_artwork(faces: Sequence[cq.Face], lines: Sequence[np.ndarray], face_shape: str,
+                face_size: float, margin: float, scale: float, embolden: float = 0.0,
+                stroke_width: float = 0.0) -> Tuple[List[cq.Face], List[np.ndarray]]:
+    """
+    Centre the artwork on the origin and scale it to fill the available face.
 
-    if face_shape == "square":
-        k = min(avail / bb.xlen, avail / bb.ylen)
-    elif face_shape == "round":
-        # Largest scale at which every point of the mark sits inside the
-        # margin circle. Tessellate so curves count, not just their ends.
+    Faces are left `embolden` of room on every side to grow into, and
+    centrelines half a `stroke_width`, so the finished mark still clears
+    the margin once it has been thickened.
+    """
+    half = face_size / 2 - margin
+    boxes = []
+    if faces:
+        bb = cq.Compound.makeCompound(faces).BoundingBox()
+        boxes.append((bb.xmin, bb.ymin, bb.xmax, bb.ymax))
+    if lines:
+        pts = np.vstack(lines)
+        boxes.append((pts[:, 0].min(), pts[:, 1].min(), pts[:, 0].max(), pts[:, 1].max()))
+    cx = (min(b[0] for b in boxes) + max(b[2] for b in boxes)) / 2
+    cy = (min(b[1] for b in boxes) + max(b[3] for b in boxes)) / 2
+    centred_faces = [f.translate(cq.Vector(-cx, -cy, 0)) for f in faces]
+    centred_lines = [ln - (cx, cy) for ln in lines]
+
+    # Each kind of artwork: (room it needs, half extents in x and y, farthest point).
+    groups = []
+    if faces:
         reach = 0.0
-        for f in centred:
+        for f in centred_faces:  # tessellate so curves count, not just their ends
             verts, _ = f.tessellate(0.01)
             reach = max(reach, max(math.hypot(v.x, v.y) for v in verts))
-        k = (avail / 2) / reach
-    else:
-        raise ValueError(f"face_shape must be round or square, not '{face_shape}'")
+        groups.append((embolden, max(boxes[0][2] - cx, cx - boxes[0][0]),
+                       max(boxes[0][3] - cy, cy - boxes[0][1]), reach))
+    if lines:
+        pts = np.vstack(centred_lines)
+        groups.append((stroke_width / 2, np.abs(pts[:, 0]).max(), np.abs(pts[:, 1]).max(),
+                       np.hypot(pts[:, 0], pts[:, 1]).max()))
+
+    k = math.inf
+    for room, half_x, half_y, reach in groups:
+        if half - room <= 0:
+            raise ValueError(f"design_margin {margin} leaves no room on a {face_size} face")
+        if face_shape == "square":
+            k = min(k, (half - room) / half_x, (half - room) / half_y)
+        elif face_shape == "round":
+            # Largest scale at which every point sits inside the margin circle.
+            k = min(k, (half - room) / reach)
+        else:
+            raise ValueError(f"face_shape must be round or square, not '{face_shape}'")
     k *= scale
-    return [f.scale(k) for f in centred]
+    return [f.scale(k) for f in centred_faces], [ln * k for ln in centred_lines]
+
+
+def _offset_wire(wire: cq.Wire, distance: float, grow: bool) -> List[cq.Wire]:
+    """Offset a closed planar wire outward (grow) or inward by `distance`.
+
+    The sign offset2D wants depends on which way the wire runs, so try one
+    and flip if the area moved the wrong way. An inward offset that
+    swallows the whole shape returns nothing.
+    """
+    before = abs(cq.Face.makeFromWires(wire).Area())
+    for sign in (1.0, -1.0):
+        try:
+            result = wire.offset2D(sign * distance, "arc")
+        except Exception:  # OCC raises when an inward offset collapses the wire
+            continue
+        if not result:
+            continue
+        after = sum(abs(cq.Face.makeFromWires(w).Area()) for w in result)
+        if (after > before) == grow:
+            return list(result)
+    if grow:
+        raise ValueError(f"design_embolden {distance}: OCC could not offset part of this mark")
+    return []
+
+
+def embolden_faces(faces: Sequence[cq.Face], distance: float) -> List[cq.Face]:
+    """Thicken every stroke by `distance` per side; holes shrink by the same and may close."""
+    if distance <= 0:
+        return list(faces)
+    out: List[cq.Face] = []
+    for f in faces:
+        holes: List[cq.Wire] = []
+        for w in f.innerWires():
+            holes.extend(_offset_wire(w, distance, grow=False))
+        for outer in _offset_wire(f.outerWire(), distance, grow=True):
+            shell = cq.Face.makeFromWires(outer)
+            inside = [h for h in holes if _point_in_face(shell, h.startPoint())]
+            out.append(cq.Face.makeFromWires(outer, inside))
+    return out
+
+
+def _contour_loops(v: np.ndarray) -> List[np.ndarray]:
+    """
+    Marching squares: the closed curves where a grid of values crosses zero,
+    as (N, 2) arrays of x, y in grid units. Inside is v < 0. The grid's rim
+    must be outside, so every curve closes.
+    """
+    inside = v < 0
+    crossing: Dict[tuple, Tuple[float, float]] = {}
+    for j, i in zip(*np.nonzero(inside[:, :-1] != inside[:, 1:])):  # along a row
+        crossing[("h", int(j), int(i))] = (i + v[j, i] / (v[j, i] - v[j, i + 1]), float(j))
+    for j, i in zip(*np.nonzero(inside[:-1, :] != inside[1:, :])):  # along a column
+        crossing[("v", int(j), int(i))] = (float(i), j + v[j, i] / (v[j, i] - v[j + 1, i]))
+
+    cells = set()
+    for kind, j, i in crossing:
+        cells.add((j, i))
+        cells.add((j - 1, i) if kind == "h" else (j, i - 1))
+    links: Dict[tuple, List[tuple]] = {k: [] for k in crossing}
+    for j, i in cells:
+        top, bottom, left, right = ("h", j, i), ("h", j + 1, i), ("v", j, i), ("v", j, i + 1)
+        cut = [e for e in (top, right, bottom, left) if e in crossing]
+        if len(cut) == 2:
+            pairs = [(cut[0], cut[1])]
+        elif len(cut) == 4:  # a saddle: the cell's centre says which corners join
+            centre_in = v[j:j + 2, i:i + 2].mean() < 0
+            pairs = ([(top, right), (bottom, left)] if centre_in == inside[j, i]
+                     else [(top, left), (bottom, right)])
+        else:
+            continue
+        for a, b in pairs:
+            links[a].append(b)
+            links[b].append(a)
+
+    loops: List[np.ndarray] = []
+    seen = set()
+    for start in crossing:
+        if start in seen or len(links[start]) != 2:
+            continue
+        loop, prev, cur = [], None, start
+        while cur not in seen:
+            seen.add(cur)
+            loop.append(crossing[cur])
+            nxt = links[cur][0] if links[cur][0] != prev else links[cur][1]
+            prev, cur = cur, nxt
+        loops.append(np.array(loop))
+    return loops
+
+
+def _simplify(points: np.ndarray, tolerance: float) -> np.ndarray:
+    """Ramer-Douglas-Peucker on an open polyline."""
+    keep = np.zeros(len(points), bool)
+    keep[[0, -1]] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j - i < 2:
+            continue
+        a, b = points[i], points[j]
+        ab = b - a
+        rel = points[i + 1:j] - a
+        length = math.hypot(*ab)
+        d = (np.abs(rel[:, 0] * ab[1] - rel[:, 1] * ab[0]) / length if length > 1e-12
+             else np.hypot(rel[:, 0], rel[:, 1]))
+        m = int(np.argmax(d))
+        if d[m] > tolerance:
+            keep[i + 1 + m] = True
+            stack += [(i, i + 1 + m), (i + 1 + m, j)]
+    return points[keep]
+
+
+def stroke_faces(lines: Sequence[np.ndarray], width: float) -> List[cq.Face]:
+    """
+    Centrelines drawn `width` wide with round ends and joins, as faces.
+
+    The lines cross and touch themselves, which no CAD offset survives, so
+    the thickening is done on a grid: the distance from every grid point to
+    the nearest line, and the outline is where that distance equals half
+    the width. Overlaps merge and loops stay open with no special cases.
+    """
+    if width < 4 * STROKE_GRID:
+        raise ValueError(
+            f"this artwork has centreline paths and stroke_width is {width}; "
+            f"set it to the line width wanted on the stamp, in mm"
+        )
+    g = STROKE_GRID
+    level = width / 2 / g
+    reach = level + 3
+    pts = np.vstack(lines)
+    x0, y0 = pts.min(axis=0) - (reach + 1) * g
+    nx, ny = (np.ceil((pts.max(axis=0) - (x0, y0)) / g + reach + 2)).astype(int)
+    field = np.full((ny, nx), reach, float)
+    for line in lines:
+        q = (line - (x0, y0)) / g
+        q = q[np.r_[True, np.hypot(*np.diff(q, axis=0).T) > 1e-9]]
+        for a, b in zip(q[:-1], q[1:]):
+            i0, i1 = int(min(a[0], b[0]) - reach), int(max(a[0], b[0]) + reach) + 2
+            j0, j1 = int(min(a[1], b[1]) - reach), int(max(a[1], b[1]) + reach) + 2
+            jj, ii = np.mgrid[j0:j1, i0:i1]
+            ab = b - a
+            t = np.clip(((ii - a[0]) * ab[0] + (jj - a[1]) * ab[1]) / float(ab @ ab), 0, 1)
+            d = np.hypot(ii - (a[0] + t * ab[0]), jj - (a[1] + t * ab[1]))
+            field[j0:j1, i0:i1] = np.minimum(field[j0:j1, i0:i1], d)
+
+    wires = []
+    for loop in _contour_loops(field - level):
+        loop = loop * g + (x0, y0)
+        far = int(np.argmax(np.hypot(*(loop - loop[0]).T)))
+        first = _simplify(loop[:far + 1], STROKE_TOLERANCE)
+        second = _simplify(np.vstack([loop[far:], loop[:1]]), STROKE_TOLERANCE)
+        outline = np.vstack([first[:-1], second[:-1]])
+        if len(outline) >= 3:
+            wires.append(cq.Wire.makePolygon([cq.Vector(x, y, 0) for x, y in outline], close=True))
+    return nest_wires(wires)
 
 
 def relief_solid(faces: Sequence[cq.Face], height: float, edge_chamfer: float,
@@ -517,18 +770,24 @@ def relief_solid(faces: Sequence[cq.Face], height: float, edge_chamfer: float,
             shape = cq.Workplane("XY").add(shape).edges(selector).chamfer(edge_chamfer).val()
         except Exception as exc:  # OCC raises Standard_Failure, not ValueError
             raise ValueError(
-                f"relief_edge_chamfer {edge_chamfer} is too big for the thinnest stroke "
-                f"of this mark; lower it or pick a bolder design"
+                f"relief_edge_chamfer {edge_chamfer} cannot be cut on this mark: a stroke "
+                f"is thinner than two chamfers, or the outline is too intricate for OCC "
+                f"(script fonts). Lower it, set it to 0 for sharp edges, or pick a bolder design"
             ) from exc
     return shape
 
 
 def build_mark(face_shape: str, face_size: float, design_scale: float,
                design_source: str, text: str, font: str, font_kind: str,
-               design_file: str) -> List[cq.Face]:
+               font_path: str, design_file: str,
+               design_embolden: float = 0.0, stroke_width: float = 0.0) -> List[cq.Face]:
     """The fitted, mirrored mark as faces at z=0 — what the stamping face shows."""
-    faces = design_faces(design_source, text, font, font_kind, DESIGN_FONT_PATH, design_file)
-    faces = fit_faces(faces, face_shape, face_size, DESIGN_MARGIN, design_scale)
+    faces, lines = design_artwork(design_source, text, font, font_kind, font_path, design_file)
+    faces, lines = fit_artwork(faces, lines, face_shape, face_size, DESIGN_MARGIN, design_scale,
+                               design_embolden, stroke_width)
+    faces = embolden_faces(faces, design_embolden)
+    if lines:
+        faces = faces + stroke_faces(lines, stroke_width)
     if MIRROR_DESIGN:
         faces = [f.mirror("YZ") for f in faces]
     return faces
@@ -611,13 +870,14 @@ def cut_orientation_groove(body: cq.Workplane, face_size: float, z_top: float,
 # ---------------------------------------------------------------------------
 
 def apply_mark(body: cq.Workplane, mark: Sequence[cq.Face], z_face: float,
-               relief_height: float, relief_mode: str) -> cq.Workplane:
+               relief_height: float, relief_mode: str,
+               relief_edge_chamfer: float) -> cq.Workplane:
     """Put the mark on the face at z_face, raised above it or sunk into it."""
     if relief_mode == "raised":
-        relief = relief_solid(mark, relief_height, RELIEF_EDGE_CHAMFER, chamfer_at_top=True)
+        relief = relief_solid(mark, relief_height, relief_edge_chamfer, chamfer_at_top=True)
         return body.union(relief.translate(cq.Vector(0, 0, z_face)))
     if relief_mode == "recessed":
-        cutter = relief_solid(mark, relief_height, RELIEF_EDGE_CHAMFER, chamfer_at_top=False)
+        cutter = relief_solid(mark, relief_height, relief_edge_chamfer, chamfer_at_top=False)
         return body.cut(cutter.translate(cq.Vector(0, 0, z_face - relief_height)))
     raise ValueError(f"relief_mode must be raised or recessed, not '{relief_mode}'")
 
@@ -644,9 +904,10 @@ def check_one_solid(body: cq.Workplane, what: str) -> cq.Workplane:
 
 
 def _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
-                 font_kind, design_file) -> List[cq.Face]:
+                 font_kind, font_path, design_file, design_embolden,
+                 stroke_width) -> List[cq.Face]:
     mark = build_mark(face_shape, face_size, design_scale, design_source, text, font,
-                      font_kind, design_file)
+                      font_kind, font_path, design_file, design_embolden, stroke_width)
     check_mark_on_face(mark, face_shape, face_size)
     return mark
 
@@ -661,16 +922,20 @@ def build_face(
     text: str = DESIGN_TEXT,
     font: str = DESIGN_FONT,
     font_kind: str = DESIGN_FONT_KIND,
+    font_path: str = DESIGN_FONT_PATH,
     design_file: str = DESIGN_FILE,
+    relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
+    design_embolden: float = DESIGN_EMBOLDEN,
+    stroke_width: float = STROKE_WIDTH,
 ) -> cq.Workplane:
     """A thin plate with the finished face on top: cheap to print, presses into clay."""
     mark = _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
-                        font_kind, design_file)
+                        font_kind, font_path, design_file, design_embolden, stroke_width)
     t = FACE_COUPON_THICKNESS
     plate = outline_slab(face_shape, face_size, FACE_CORNER_FILLET, 0, t)
     if FACE_EDGE_CHAMFER > 0:
         plate = plate.faces(">Z").edges().chamfer(FACE_EDGE_CHAMFER)
-    plate = apply_mark(plate, mark, t, relief_height, relief_mode)
+    plate = apply_mark(plate, mark, t, relief_height, relief_mode, relief_edge_chamfer)
     return check_one_solid(plate, "face coupon")
 
 
@@ -686,11 +951,15 @@ def build_stamp(
     text: str = DESIGN_TEXT,
     font: str = DESIGN_FONT,
     font_kind: str = DESIGN_FONT_KIND,
+    font_path: str = DESIGN_FONT_PATH,
     design_file: str = DESIGN_FILE,
+    relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
+    design_embolden: float = DESIGN_EMBOLDEN,
+    stroke_width: float = STROKE_WIDTH,
 ) -> cq.Workplane:
     """The complete stamp: body, grip waist, orientation groove, mark, base preview."""
     mark = _mark_kwargs(face_shape, face_size, design_scale, design_source, text, font,
-                        font_kind, design_file)
+                        font_kind, font_path, design_file, design_embolden, stroke_width)
     if relief_mode == "recessed" and relief_height + BASE_PREVIEW_DEPTH >= body_height:
         raise ValueError("relief_height plus base_preview_depth exceeds body_height")
 
@@ -701,7 +970,7 @@ def build_stamp(
         body = body.faces("<Z").edges().fillet(BASE_EDGE_FILLET)
     groove_top = body_height - FACE_EDGE_CHAMFER - 2 * ORIENTATION_GROOVE_RADIUS
     body = cut_orientation_groove(body, face_size, groove_top, ORIENTATION_GROOVE_RADIUS)
-    body = apply_mark(body, mark, body_height, relief_height, relief_mode)
+    body = apply_mark(body, mark, body_height, relief_height, relief_mode, relief_edge_chamfer)
 
     if BASE_PREVIEW_DEPTH > 0:
         # Seen from below the X axis appears flipped, so the same mirrored
@@ -723,21 +992,39 @@ def build_sample_art(
     relief_height: float = RELIEF_HEIGHT,
     relief_mode: str = RELIEF_MODE,
     design_scale: float = DESIGN_SCALE,
-    design_file: str = DESIGN_FILE,
+    relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
 ) -> cq.Workplane:
-    """The face coupon built from the SVG artwork file instead of text.
+    """The face coupon built from the first demo mark, the leaf in a ring.
 
     A wrapper rather than a functools.partial because run() passes every
     declared flag, and --design-source's default would override the partial.
+    It takes no design_file on purpose: --design-file belongs to the
+    potter's own mark, and this stage always builds the bundled demo.
     """
     return build_face(face_shape, face_size, relief_height, relief_mode, design_scale,
-                      design_source="svg", design_file=design_file)
+                      design_source="svg", design_file=SAMPLE_ART_FILE,
+                      relief_edge_chamfer=relief_edge_chamfer)
+
+
+def build_sample_vase(
+    face_shape: str = FACE_SHAPE,
+    face_size: float = FACE_SIZE,
+    relief_height: float = RELIEF_HEIGHT,
+    relief_mode: str = RELIEF_MODE,
+    design_scale: float = DESIGN_SCALE,
+    relief_edge_chamfer: float = RELIEF_EDGE_CHAMFER,
+) -> cq.Workplane:
+    """The face coupon built from the second demo mark, the vase."""
+    return build_face(face_shape, face_size, relief_height, relief_mode, design_scale,
+                      design_source="svg", design_file=SAMPLE_VASE_FILE,
+                      relief_edge_chamfer=relief_edge_chamfer)
 
 
 STAGES = {
     "face": build_face,
     "stamp": build_stamp,
     "sample_art": build_sample_art,
+    "sample_vase": build_sample_vase,
 }
 
 
@@ -752,11 +1039,15 @@ PARAMS = {
     "waist_depth": (WAIST_DEPTH, "Grip waist recess per side; 0 = straight"),
     "relief_height": (RELIEF_HEIGHT, "Height of a raised mark or depth of a recessed one"),
     "relief_mode": (RELIEF_MODE, "raised or recessed", str),
+    "relief_edge_chamfer": (RELIEF_EDGE_CHAMFER, "Chamfer on the relief's outer edges; 0 = sharp"),
     "design_scale": (DESIGN_SCALE, "Fraction of the available face the mark fills"),
+    "design_embolden": (DESIGN_EMBOLDEN, "Thicken every stroke by this much per side; 0 = as drawn"),
+    "stroke_width": (STROKE_WIDTH, "Line width given to centreline artwork, mm on the stamp"),
     "design_source": (DESIGN_SOURCE, "text, svg or dxf", str),
     "text": (DESIGN_TEXT, "Text of the mark (design_source text)", str),
     "font": (DESIGN_FONT, "Installed font family (design_source text)", str),
     "font_kind": (DESIGN_FONT_KIND, "regular, bold or italic", str),
+    "font_path": (DESIGN_FONT_PATH, "A .ttf/.otf/.ttc file; overrides --font when set", str),
     "design_file": (DESIGN_FILE, "SVG or DXF path, relative to the project", str),
 }
 

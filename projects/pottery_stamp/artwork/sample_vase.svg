@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Second sample mark: a vase silhouette with cut-out decoration. It
+     exercises what sample_mark.svg does not: H/V lines, quadratic curves
+     and their T shorthand, the S smooth-cubic shorthand, circular arcs in
+     a path, an ellipse, and polygons placed by nested transforms. Shapes
+     inside the silhouette become holes. One unit is about 0.2 mm at the
+     default face size, so strokes and gaps stay at 5 units or more. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- silhouette: rim, lip, neck, belly, foot, then back up the left side -->
+  <path d="M 36 6 H 64 Q 67 6 67 9 T 62 13
+           C 58 16 58 22 59 26 C 61 34 80 40 80 56 S 66 80 62 88
+           L 66 92 V 94 a 2 2 0 0 1 -2 2 H 36 a 2 2 0 0 1 -2 -2 V 92 L 38 88
+           C 34 80 20 72 20 56 C 20 40 39 34 41 26 C 42 22 42 16 38 13
+           Q 33 12 33 9 Q 33 6 36 6 Z"/>
+  <!-- neck opening -->
+  <ellipse cx="50" cy="20" rx="3" ry="5"/>
+  <!-- wavy band across the belly -->
+  <path d="M 28 50 q 5.5 -5 11 0 t 11 0 t 11 0 t 11 0 v 6
+           q -5.5 5 -11 0 t -11 0 t -11 0 t -11 0 z"/>
+  <!-- row of diamonds below the band -->
+  <g transform="translate(50 71)">
+    <polygon points="0,-5 4,0 0,5 -4,0"/>
+    <polygon points="0,-5 4,0 0,5 -4,0" transform="translate(-15 0)"/>
+    <polygon points="0,-5 4,0 0,5 -4,0" transform="translate(15 0)"/>
+  </g>
+</svg>

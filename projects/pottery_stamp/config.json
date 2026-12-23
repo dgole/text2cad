@@ -4,7 +4,7 @@
     "_face_shape": "round or square. A square face gets face_corner_fillet on its vertical corners.",
     "face_shape": "round",
     "_face_size": "Diameter of a round face, or side length of a square one. The body has the same outline.",
-    "face_size": 25.0,
+    "face_size": 30.0,
     "face_corner_fillet": 4.0,
     "_face_edge_chamfer": "Chamfer around the rim of the stamping face so the body edge doesn't mark the clay before the relief does. 0 = none.",
     "face_edge_chamfer": 1.0,
@@ -26,8 +26,8 @@
     "relief_height": 1.8,
     "_relief_mode": "raised: the mark stands proud and presses INTO the clay. recessed: the mark is sunk into the face and leaves a raised mark on the clay.",
     "relief_mode": "raised",
-    "_relief_edge_chamfer": "Chamfer on the relief's outer edges (the tips of a raised mark, the mouth of a recessed one) so it releases from the clay. 0 = sharp. Must be well under half the thinnest stroke.",
-    "relief_edge_chamfer": 0.3,
+    "_relief_edge_chamfer": "Chamfer on the relief's outer edges (the tips of a raised mark, the mouth of a recessed one). 0 = sharp, which the test prints preferred. Above 0 it must be well under half the thinnest stroke, and script fonts and centreline artwork cannot take one at all.",
+    "relief_edge_chamfer": 0.0,
     "_mirror_design": "Mirror the design left-right on the face so the impression reads correctly. Set false only for a mark meant to read on the stamp itself.",
     "mirror_design": true,
 
@@ -36,18 +36,29 @@
     "_design_scale": "Fraction of the available face (inside design_margin) the design fills. 1.0 = as large as will fit; a round face fits the design inside the circle, a square face inside the square.",
     "design_scale": 1.0,
 
+    "_design_embolden": "Thickens every stroke of the mark by this much per side, after scaling, and closes up holes by the same amount. For light or script fonts whose hairlines are too thin to print; the mark is scaled down a little to make room, so it still fits the margin. 0 = as drawn.",
+    "design_embolden": 0.0,
+
+    "_stroke_width": "Line width given to centreline artwork (SVG paths with fill none), in mm on the finished stamp. It stays this wide whatever size the mark is scaled to, and the mark is scaled to leave room for it. Filled shapes and text ignore it.",
+    "stroke_width": 1.0,
+
     "_base_preview_depth": "Depth of a copy of the mark engraved into the base, reading the way the impression will, so the mark can be checked without pressing it. 0 = none.",
     "base_preview_depth": 0.6,
 
-    "_design": "What goes on the face. source is text, svg or dxf. For text: font is an installed family name, or font_path a .ttf/.otf file (takes precedence when set). For svg/dxf: file is relative to this project directory; every closed shape becomes relief, and a shape nested inside another becomes a hole in it (even-odd). The text and file below are EXAMPLES to replace.",
+    "_design": "What goes on the face. source is text, svg or dxf. For text: font is an installed family name, or font_path a .ttf/.otf file (takes precedence when set). For svg/dxf: file is relative to this project directory; every filled shape becomes relief, and a shape nested inside another becomes a hole in it (even-odd). In an svg, a path with fill none is a centreline instead, drawn stroke_width wide. The mark is the svg; text and font are kept for trying lettering from the command line.",
     "design": {
-        "source": "text",
-        "text": "DG",
+        "source": "svg",
+        "text": "LG",
         "font": "Futura",
         "font_kind": "bold",
         "font_path": "",
-        "file": "artwork/sample_mark.svg"
+        "file": "artwork/lg_monogram.svg"
     },
+
+    "_sample_art_file": "A demo mark, built by the sample_art stage whatever design.file says: a leaf in a ring.",
+    "sample_art_file": "artwork/sample_mark.svg",
+    "_sample_vase_file": "A second demo mark, built by the sample_vase stage whatever design.file says: a vase silhouette with cut-out decoration.",
+    "sample_vase_file": "artwork/sample_vase.svg",
 
     "_face_coupon_thickness": "Plate thickness of the face test stages.",
     "face_coupon_thickness": 3.0
