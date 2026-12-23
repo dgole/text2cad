@@ -49,8 +49,13 @@ How it goes together:
 - `shell` prints face-down, so the front and sides are seamless and the
   face takes the bed finish. The only seams are where the back panel meets
   it: a line near the back edge of each side, and one below the top rail.
-- The board drops in from behind onto four corner pads, located by low
-  fences outside its corners. Four `board_clamp`s screw to posts beside the
+- The board goes in from behind, bottom edge first. It cannot drop
+  straight in: the floor leans over the board's bottom edge (the toe angle
+  is 70 degrees). Slide it in tilted about 45 degrees until its bottom edge
+  is down at the toe, then lay the top edge down. It rests on four corner
+  pads, located by low fences outside its corners. The seat coupon has no
+  floor, so this was not exercised by the test print; it was checked on the
+  model (2026-12-23). Four `board_clamp`s screw to posts beside the
   board and hold its left and right edges down. Nothing touches the glass.
   The clamps can be turned on their screws if a toe lands on a component.
 - `back_panel` has a bevelled top edge that tucks under the shell's top
@@ -69,13 +74,23 @@ Confirmed on the printed seat coupon with Dan's real board (2026-12-22):
   2.5. He noted the clear spots are specific to the current clamp
   positions; moving `clamp_heights` would need a fresh look at the board.
 
+Confirmed on the printed shell with Dan's real board (2026-12-23):
+
+- The board goes in bottom edge first and sits between the fences; Dan
+  reported it "all fits well", window included. So nothing on the board
+  fouls the floor below its bottom edge.
+
 Still not verified:
 
-- How an M2.5 screw bites in the posts. The coupon and first clamps were
-  printed with M2-sized holes.
+- How well the M2.5 screws hold over time. Dan tried them in the printed
+  shell (2026-12-23) and is "reasonably convinced" they will work. That
+  shell was printed on the stock 0.20 mm profile (2 walls, 5 top, 3 bottom
+  layers), not the 3 walls suggested.
 - The back panel's fit on the shell: no test print, at Dan's choice, for
   time.
 - The 15 mm depth with the power plug in.
+- The paper-strip check of the gap between glass and bezel was never
+  reported back.
 
 Only the 7.3" is being designed. Dan also owns the 4.0" (PIM789); its drawing
 is in `reference/` in case a second stand follows.
@@ -120,7 +135,7 @@ sites block automated downloads, so Dan fetches any STL by hand):
 |-------|-----------------|---------------|
 | `fit_plate` | Superseded by `seat_coupon` for fit testing; kept until Dan says to drop it. Thin plate the size of the board, with the image window, four corner holes and four notches in the left edge | Lay it on the front of the screen, notches to the left. Outline matches the board; window frames exactly the live image; an M2 screw drops through each hole into the board's corner hole; notches are level with the buttons behind. |
 | `seat_coupon` | Only the part of the shell the board touches: bezel around the window, corner pads, fences and clamp posts. About 26 g | The test print to do first, with four `board_clamp`s. Board drops between the fences without force or slop; from the front the window frames the image evenly; a strip of paper slides between glass and bezel; each clamp sits flat on its post and on the board's edge; M2.5 screws bite in the posts; no pad or clamp toe lands on a component. |
-| `shell` | Front face, sides and floor in one piece, as printed (face down) | The main print. Board drops onto the corner pads between the fences; window frames the image with a hair of margin; a screwdriver held square to the face reaches all four clamp posts. |
+| `shell` | Front face, sides and floor in one piece, as printed (face down) | The main print. Board goes in bottom edge first and lies on the corner pads between the fences; window frames the image with a hair of margin; a screwdriver held square to the face reaches all four clamp posts. |
 | `back_panel` | Removable back, as printed (outside face down) | Top edge tucks under the rail, both screws find their posts, tabs sit just inside the side walls, cable fits the notch. |
 | `board_clamp` | One clamp; print four | Toe sits flat on the back of the board's edge with the bar flat on its post. |
 | `assembly` | Shell, back panel and clamps together, standing as on a desk | Look-at model only, not a print. |
