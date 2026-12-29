@@ -253,6 +253,12 @@ segments is a stretch goal, printed on the last night, where a failed
 print costs nothing. Design work is over apart from the base. As of
 this note: one segment and 28 good arms exist; no base or cap yet.
 
+**As built (human, 2026-12-28).** Printed, gifted, "all good". The
+design as committed is the design that was given: `hook_segment`,
+`hook_arm` (8.4 mm hook, 55 degrees) and `base_square`, unweighted. See
+the last History entry. Five segments, no cap; a little wobble at the
+top from the joints adding up, not from the base.
+
 **Order of operations**, nothing final until the step before it passes:
 
 1. Two `hook_coupon` and four `hook_arm`, the design review. Done
@@ -274,8 +280,10 @@ this note: one segment and 28 good arms exist; no base or cap yet.
 The fixed-peg `coupon` and the `hook_stub` are the old test pieces and
 are not part of this.
 
-**Base, still to be decided (human, 2026-12-21).** Which base gets
-printed depends on how much time there is. Three candidates:
+**Base: the plain square, `base_square`, was the one printed and
+gifted (2026-12-22).** It printed cleanly and a segment seats on it.
+The three candidates below were never printed, apart from the weighted
+base's coupon; they are kept as they stood on 2026-12-21:
 - `base_rib_style` "spokes": six straight ribs, the default, builds in
   seconds.
 - `base_rib_style` "sunflower": the lattice, a preview the human likes
@@ -785,3 +793,35 @@ CLI flags override config values for one-off tweaks.
   problem; shrink it before it is ever printed.** The hinged tree
   previews and `hook_segment`'s arm sweep still build against `base`;
   the sweep against the square was run once by hand. Not yet printed.
+- 2026-12-28: **printed and gifted.** The human's report: "this is all
+  printed and gifted and all good." What is known of the build, from
+  the human's messages on 2026-12-22 and 2026-12-23:
+  - Second segment "flawlessly printed" on the afternoon of 2026-12-22,
+    with the outer brim.
+  - `base_square` printed that evening on the settings in Printing (no
+    brim, toward the back-right of the plate): "base all looks good.
+    Segment seats on it just fine." So the 230 mm square, the plug on
+    the base and the no-brim call all held on the first try.
+  - A segment was started with an inner brim by mistake. The advice was
+    to stop and restart with the outer brim (an inner brim is a small
+    disc inside the socket, where the plug below has to go); whether it
+    was restarted is not recorded. "Two more segments printed fine
+    overnight", which makes four by this file's count.
+  - On 2026-12-23 the human asked for the arm and segment settings
+    again, so more of both were printed that day.
+  The gifted tree (human, 2026-12-28): **five segments, 40 bottles, no
+  cap.** It feels "a little bit tippy", and the human is clear that it
+  is not the base: it is the small wiggle of every joint adding up by
+  the top of the stack. Loaded roughly evenly from the bottom up, or
+  just not deliberately lopsided, the human thinks it is fine. No
+  weight was added. Nothing in the geometry changed after `7d054bb`.
+  So if the tree is ever revisited, the thing to tighten is the play in
+  the segment-to-segment joint (it multiplies with height), before any
+  weight in the base.
+  Still open if the project is picked up again: joint play up the
+  stack (above), the cap (never printed), the weighted base (240
+  mm, must shrink; rough top over the channels; weight sizes are
+  placeholders), the sunflower lattice's hub clearance, the bottle
+  numbers in config (longneck placeholders; the recipient uses 16 oz
+  swing-tops), and the previews and `hook_segment` sweep that still
+  build against the round `base`.
