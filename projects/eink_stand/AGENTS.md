@@ -80,17 +80,34 @@ Confirmed on the printed shell with Dan's real board (2026-12-23):
   reported it "all fits well", window included. So nothing on the board
   fouls the floor below its bottom edge.
 
+Built (2026-12-24): Dan reported the stand fully assembled and packed for
+travel, and that assembly "went well / as expected". That covers the back
+panel on the shell, which had no test print. He gave no detail on the two
+back panel screws.
+
 Still not verified:
 
 - How well the M2.5 screws hold over time. Dan tried them in the printed
   shell (2026-12-23) and is "reasonably convinced" they will work. That
   shell was printed on the stock 0.20 mm profile (2 walls, 5 top, 3 bottom
   layers), not the 3 walls suggested.
-- The back panel's fit on the shell: no test print, at Dan's choice, for
-  time.
 - The 15 mm depth with the power plug in.
 - The paper-strip check of the gap between glass and bezel was never
   reported back.
+
+Problems found fitting the clamps on the first build (2026-12-23). Not
+fixed in the geometry; fix both before anyone prints another shell:
+
+- The 2.2 mm pilot holes are too tight for an M2.5 machine screw. Dan
+  could not drive them home until he cut the thread in stages, and his
+  hands were very sore afterwards. Printed holes come out undersized, so
+  the pilot wants to be larger (or the posts want heat-set inserts or
+  through-bolts instead of self-cut threads).
+- The lower clamp screws are very hard to drive. The floor leans over them
+  and leaves no room for a screwdriver handle or a hand. The reach check in
+  `_clamp_posts` only models a 3 mm radius shaft square to the face, which
+  passed while the real job was miserable. Move the lower clamps up, or
+  hold the board's lower edge some way that needs no tool down there.
 
 Only the 7.3" is being designed. Dan also owns the 4.0" (PIM789); its drawing
 is in `reference/` in case a second stand follows.
