@@ -86,9 +86,11 @@ shape are deliberate:
   could turn itself loose. Because the roof is a cone, the drop shows up
   as a change in XY, which the printer resolves far better than a height.
 
-`lock_preload` and the clearances are untested guesses. The two
-`lock_coupon_*` stages settle them for about 14 g, before any full stamp
-is printed: see the stages table. `lock_nub_protrusion` 0 turns the lock off: plain
+`lock_preload` and the clearances started as guesses and printed right
+first time: see **Printed and finished** below. The two `lock_coupon_*`
+stages test them for about 14 g, and are worth reprinting before a full
+set whenever those values, the material or the printer change: see the
+stages table. `lock_nub_protrusion` 0 turns the lock off: plain
 stamps, plain pockets, and a half-round notch at the back of each pocket
 that pairs with the stamp's orientation groove as a visual cue.
 
@@ -152,11 +154,36 @@ which is why it prints and stamps so readily; on the small stamp the
 tightest loop is about 0.8 mm across, the one place the set is near the
 nozzle's limit. The recessed stamp is shallower and wider-lined than the
 raised ones, on the reasoning that clay releases from a groove about as
-deep as it is wide. None of the set is printed yet.
+deep as it is wide.
 
 **Test prints (December 2026).** Face coupons in several fonts all
 printed and pressed cleanly, script included, with every detail coming
 through. Sharp relief edges were judged better than chamfered ones.
+
+**Printed and finished (December 2026).** The whole set was printed in
+PLA from the values now in `config.json`, with no changes after the first
+print of anything, and given to the potter.
+
+- *Lock coupon:* judged 10 out of 10 with no notes, so
+  `holder_pocket_clearance`, `lock_slot_clearance`, `lock_ramp_drop` and
+  `lock_preload` are print-proven as they stand. Only the small size was
+  printed as a coupon; the medium and large pockets use the same nub and
+  slot dimensions and worked in the tray.
+- *Stamps and tray:* all four stamps and the tray are reported working
+  well. The tray and its quarter-turn lock were the part the human was
+  happiest with; keep that design as it is.
+- *Well headroom:* the coupon plug carries no mark, so the coupon cannot
+  show whether a real mark clears the well. In the model each raised mark
+  hangs 0.5 mm above the well floor and 0.5 mm inside the well wall (0.1 mm
+  with the stamp pushed fully off-centre). The printed stamps were not
+  reported to rub. `holder_well_clearance` sets both gaps at once, and
+  the gap around the mark cannot grow without shrinking the ledge the rim
+  sits on, so more room underneath would mean splitting it into two keys.
+
+**Idea for a later round:** a 25 mm stamp, between the 20 and the 30,
+would probably be a good addition. It is a new row in `stamp_set` plus
+its two stages in `STAGES`; the tray grows a pocket to match on its own.
+By the set's pattern its `stroke_width` would fall between 0.7 and 1.0.
 
 Two sample marks in `artwork/` exist to exercise the importer
 and to show what a mark can look like; the potter's own mark replaces
@@ -174,7 +201,7 @@ placed by nested transforms).
 | `sample_art` | The same plate with the first demo mark, the leaf in a ring. Always builds the bundled file, whatever `design.file` says | Nothing to check on your own mark; it keeps the filled-shape importer under the build check |
 | `sample_vase` | The same plate with the second demo mark, the vase. Always builds the bundled file, whatever `design.file` says | Nothing to check on your own mark; it is a second look at what artwork can do, and keeps more of the importer under the build check |
 | `stamp_<name>` | One per stamp in the set. The complete stamp | Grip comfort (waist position and depth), that the groove falls under your thumb, and that the base preview reads correctly |
-| `lock_coupon_ring` and `lock_coupon_plug` (from `holder.py`) | **Print these before any stamp or the tray.** One tray pocket on its own, cut by the same code as the tray's, and the face end of a stamp: band, nubs, and a stub of waist to turn it by. Sized for the `lock_coupon_stamp` row; `--coupon-stamp medium` builds another size. Print the plug as exported, stub on the bed | Stand the plug nubs-down over the ring with the nubs above the slot mouths. (1) Does it drop to the ledge? If not, `holder_pocket_clearance` or `lock_slot_clearance` is too small. (2) Does it turn freely for most of the quarter turn and then tighten? Tight from the start means the slot roof printed low: raise `lock_ramp_drop`. (3) At the stop, does it hold when the ring is turned over and shaken, and still undo by hand? Falls out or rattles: raise `lock_preload`. Will not reach the stop, or needs pliers to undo: lower it. (4) Did the nubs' sloped undersides and the slot roofs print cleanly without support? (5) The short groove on the plug's side should end up at the back, opposite the mouth it did not come in through |
+| `lock_coupon_ring` and `lock_coupon_plug` (from `holder.py`) | **Print these before any stamp or the tray whenever the lock values, material or printer have changed.** One tray pocket on its own, cut by the same code as the tray's, and the face end of a stamp: band, nubs, and a stub of waist to turn it by. Sized for the `lock_coupon_stamp` row; `--coupon-stamp medium` builds another size. Print the plug as exported, stub on the bed | Stand the plug nubs-down over the ring with the nubs above the slot mouths. (1) Does it drop to the ledge? If not, `holder_pocket_clearance` or `lock_slot_clearance` is too small. (2) Does it turn freely for most of the quarter turn and then tighten? Tight from the start means the slot roof printed low: raise `lock_ramp_drop`. (3) At the stop, does it hold when the ring is turned over and shaken, and still undo by hand? Falls out or rattles: raise `lock_preload`. Will not reach the stop, or needs pliers to undo: lower it. (4) Did the nubs' sloped undersides and the slot roofs print cleanly without support? (5) The short groove on the plug's side should end up at the back, opposite the mouth it did not come in through |
 | `holder` (from `holder.py`) | The tray | Each stamp drops in face down with its nubs in the slot mouths, turns clockwise a quarter turn, tightens over the last few degrees and stops with the mark upright; locked, the tray can be turned over. Too loose or too tight at the stop is `lock_preload`; binding on the way in is `holder_pocket_clearance` or `lock_slot_clearance` |
 
 Each stage exports to `output/<project_name>_<stage>.stl`.

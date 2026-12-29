@@ -74,7 +74,7 @@
     "lock_slot_clearance": 0.3,
     "_lock_ramp_drop": "How far the slot roof comes down over the quarter turn.",
     "lock_ramp_drop": 0.6,
-    "_lock_preload": "Interference between nub and slot roof at the stop; this is what holds the stamp. UNTESTED: a fit coupon should set it.",
+    "_lock_preload": "Interference between nub and slot roof at the stop; this is what holds the stamp. Print-proven at 0.1 in PLA; reprint the fit coupon before trusting another value.",
     "lock_preload": 0.1,
 
     "_lock_coupon": "A cheap test of the lock's fit before any full stamp is printed: one holder pocket cut exactly as the tray's (lock_coupon_ring) and the face end of a stamp with its nubs and a stub of waist to turn it by (lock_coupon_plug). lock_coupon_stamp names the stamp_set row they are sized for; the smallest is the cheapest print and the tightest geometry.",
