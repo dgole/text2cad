@@ -1311,6 +1311,38 @@
     "triangles": 1396,
     "volume": 2574.0441706572915
   },
+  "projects/snowman/snowman.py::name_test#snowman_name_test.stl": {
+    "area": 2154.601760022961,
+    "bbox_max": [
+      19.739999771118164,
+      26.99905014038086,
+      15.0
+    ],
+    "bbox_min": [
+      -19.739999771118164,
+      9.114954948425293,
+      2.5937449521507006e-08
+    ],
+    "sha256": "5f99fc8551ed74d2a17330c56da98ba30d10daf9a698989cba174f2c92072e03",
+    "triangles": 15226,
+    "volume": 2726.974200319998
+  },
+  "projects/snowman/snowman.py::snowman#snowman_snowman.stl": {
+    "area": 17864.05926194191,
+    "bbox_max": [
+      34.2493782043457,
+      26.99905014038086,
+      113.50464630126953
+    ],
+    "bbox_min": [
+      -37.66989517211914,
+      -26.986696243286133,
+      -3.552713678800501e-15
+    ],
+    "sha256": "243c8d31be27ba3307b0f6cbf1e38309ee49b8b0e31c54233822b077033528d5",
+    "triangles": 213049,
+    "volume": 129255.57557205549
+  },
   "projects/tolerance_coupons/coupons.py::gaps#tolerance_coupons_gaps.stl": {
     "area": 2803.862494834066,
     "bbox_max": [
